@@ -1,6 +1,6 @@
 # Disk Editor
 
-Interface do Console de Setores em Avalonia 12 e .NET 10.
+Interface do Console de Setores em Avalonia 12 e .NET 10, organizada como um utilitário desktop clássico da era Windows XP.
 
 ## Abrir no Rider
 

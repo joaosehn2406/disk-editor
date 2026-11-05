@@ -128,22 +128,6 @@
           }
         }
       },
-      "Avalonia.Fonts.Inter/12.1.5": {
-        "type": "package",
-        "dependencies": {
-          "Avalonia": "12.1.5"
-        },
-        "compile": {
-          "lib/net10.0/Avalonia.Fonts.Inter.dll": {
-            "related": ".xml"
-          }
-        },
-        "runtime": {
-          "lib/net10.0/Avalonia.Fonts.Inter.dll": {
-            "related": ".xml"
-          }
-        }
-      },
       "Avalonia.FreeDesktop/12.1.5": {
         "type": "package",
         "dependencies": {
@@ -874,23 +858,6 @@
         "lib/net10.0/Avalonia.Desktop.xml",
         "lib/net8.0/Avalonia.Desktop.dll",
         "lib/net8.0/Avalonia.Desktop.xml"
-      ]
-    },
-    "Avalonia.Fonts.Inter/12.1.5": {
-      "sha512": "SeFNLktbuxrHxUzPjYubzWB1O9HVCNo3IezZZ9SgkFBAcKcSYrY2KcD8lfP7QWMGxPUvqdLyn0TmioR9d3nZUg==",
-      "type": "package",
-      "path": "avalonia.fonts.inter/12.1.5",
-      "files": [
-        ".nupkg.metadata",
-        ".signature.p7s",
-        "Icon.png",
-        "_manifest/cyclonedx/bom.cdx.json",
-        "avalonia.fonts.inter.12.1.5.nupkg.sha512",
-        "avalonia.fonts.inter.nuspec",
-        "lib/net10.0/Avalonia.Fonts.Inter.dll",
-        "lib/net10.0/Avalonia.Fonts.Inter.xml",
-        "lib/net8.0/Avalonia.Fonts.Inter.dll",
-        "lib/net8.0/Avalonia.Fonts.Inter.xml"
       ]
     },
     "Avalonia.FreeDesktop/12.1.5": {
@@ -1666,7 +1633,6 @@
     "net10.0": [
       "Avalonia >= 12.1.5",
       "Avalonia.Desktop >= 12.1.5",
-      "Avalonia.Fonts.Inter >= 12.1.5",
       "Avalonia.Themes.Simple >= 12.1.5",
       "AvaloniaUI.DiagnosticsSupport >= 2.2.3",
       "CommunityToolkit.Mvvm >= 8.4.2"
@@ -1723,10 +1689,6 @@
             "version": "[12.1.5, )"
           },
           "Avalonia.Desktop": {
-            "target": "Package",
-            "version": "[12.1.5, )"
-          },
-          "Avalonia.Fonts.Inter": {
             "target": "Package",
             "version": "[12.1.5, )"
           },

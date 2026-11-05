@@ -1,6 +1,6 @@
 {
   "version": 2,
-  "dgSpecHash": "pxuBNX4HuDo=",
+  "dgSpecHash": "aIMXSZR7zuU=",
   "success": true,
   "projectFilePath": "/home/joaopedro/Documents/so/disk-editor/src/DiskEditor.App/DiskEditor.App.csproj",
   "expectedPackageFiles": [
@@ -8,7 +8,6 @@
     "/home/joaopedro/.nuget/packages/avalonia.angle.windows.natives/2.1.27548.20260419/avalonia.angle.windows.natives.2.1.27548.20260419.nupkg.sha512",
     "/home/joaopedro/.nuget/packages/avalonia.buildservices/11.3.2/avalonia.buildservices.11.3.2.nupkg.sha512",
     "/home/joaopedro/.nuget/packages/avalonia.desktop/12.1.5/avalonia.desktop.12.1.5.nupkg.sha512",
-    "/home/joaopedro/.nuget/packages/avalonia.fonts.inter/12.1.5/avalonia.fonts.inter.12.1.5.nupkg.sha512",
     "/home/joaopedro/.nuget/packages/avalonia.freedesktop/12.1.5/avalonia.freedesktop.12.1.5.nupkg.sha512",
     "/home/joaopedro/.nuget/packages/avalonia.freedesktop.atspi/12.1.5/avalonia.freedesktop.atspi.12.1.5.nupkg.sha512",
     "/home/joaopedro/.nuget/packages/avalonia.harfbuzz/12.1.5/avalonia.harfbuzz.12.1.5.nupkg.sha512",

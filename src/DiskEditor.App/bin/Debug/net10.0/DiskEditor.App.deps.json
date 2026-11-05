@@ -10,7 +10,6 @@
         "dependencies": {
           "Avalonia": "12.1.5",
           "Avalonia.Desktop": "12.1.5",
-          "Avalonia.Fonts.Inter": "12.1.5",
           "Avalonia.Themes.Simple": "12.1.5",
           "AvaloniaUI.DiagnosticsSupport": "2.2.3",
           "CommunityToolkit.Mvvm": "8.4.2"
@@ -101,17 +100,6 @@
         },
         "runtime": {
           "lib/net10.0/Avalonia.Desktop.dll": {
-            "assemblyVersion": "12.1.5.0",
-            "fileVersion": "12.1.5.0"
-          }
-        }
-      },
-      "Avalonia.Fonts.Inter/12.1.5": {
-        "dependencies": {
-          "Avalonia": "12.1.5"
-        },
-        "runtime": {
-          "lib/net10.0/Avalonia.Fonts.Inter.dll": {
             "assemblyVersion": "12.1.5.0",
             "fileVersion": "12.1.5.0"
           }
@@ -564,13 +552,6 @@
       "sha512": "sha512-l1jo9qKJjJ68gcuUwHgNgpsHV6STcvqfYTFvFPprOf949gmE506X/d7Mox/y36tU2BSWBqLGZ1M3mh8Ggl2g/Q==",
       "path": "avalonia.desktop/12.1.5",
       "hashPath": "avalonia.desktop.12.1.5.nupkg.sha512"
-    },
-    "Avalonia.Fonts.Inter/12.1.5": {
-      "type": "package",
-      "serviceable": true,
-      "sha512": "sha512-SeFNLktbuxrHxUzPjYubzWB1O9HVCNo3IezZZ9SgkFBAcKcSYrY2KcD8lfP7QWMGxPUvqdLyn0TmioR9d3nZUg==",
-      "path": "avalonia.fonts.inter/12.1.5",
-      "hashPath": "avalonia.fonts.inter.12.1.5.nupkg.sha512"
     },
     "Avalonia.FreeDesktop/12.1.5": {
       "type": "package",

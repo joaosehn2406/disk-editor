@@ -55,10 +55,6 @@
               "target": "Package",
               "version": "[12.1.5, )"
             },
-            "Avalonia.Fonts.Inter": {
-              "target": "Package",
-              "version": "[12.1.5, )"
-            },
             "Avalonia.Themes.Simple": {
               "target": "Package",
               "version": "[12.1.5, )"
