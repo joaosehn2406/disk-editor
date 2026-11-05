@@ -1,0 +1,25 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:DiskEditor.App.ViewModels"
+             x:Class="DiskEditor.App.Views.Components.StatusBarView"
+             x:DataType="vm:MainViewModel">
+    <Border Background="{StaticResource BrushPanel}"
+            BorderBrush="{StaticResource BrushBorder}"
+            BorderThickness="0,1,0,0" Padding="16,10">
+        <Grid RowDefinitions="Auto,Auto,Auto" RowSpacing="5">
+            <TextBlock Text="DISK EDITOR  /  CONSOLE DE SETORES"
+                       FontFamily="{StaticResource FontMono}" FontSize="12"
+                       Foreground="{StaticResource BrushText}" />
+            <StackPanel Grid.Row="1" Orientation="Horizontal" Spacing="18">
+                <TextBlock Text="{Binding FileSummaryText}"
+                           Foreground="{StaticResource BrushMuted}" />
+                <TextBlock Text="{Binding SectorSummaryText}"
+                           Foreground="{StaticResource BrushMuted}" />
+                <TextBlock Text="{Binding ModeText}"
+                           Foreground="{StaticResource BrushSelection}" />
+            </StackPanel>
+            <TextBlock Grid.Row="2" Text="{Binding StatusText}"
+                       Foreground="{StaticResource BrushMuted}" FontSize="12" />
+        </Grid>
+    </Border>
+</UserControl>

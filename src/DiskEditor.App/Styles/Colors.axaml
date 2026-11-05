@@ -1,0 +1,16 @@
+<ResourceDictionary xmlns="https://github.com/avaloniaui"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <!-- A mesma cor mantém o mesmo significado em toda a interface. -->
+    <SolidColorBrush x:Key="BrushBackground" Color="#0C1720" />
+    <SolidColorBrush x:Key="BrushPanel" Color="#142630" />
+    <SolidColorBrush x:Key="BrushGrid" Color="#101E28" />
+    <SolidColorBrush x:Key="BrushBorder" Color="#34505B" />
+    <SolidColorBrush x:Key="BrushText" Color="#E8E7D5" />
+    <SolidColorBrush x:Key="BrushMuted" Color="#A9BCBD" />
+    <SolidColorBrush x:Key="BrushSelection" Color="#52C7C7" />
+    <SolidColorBrush x:Key="BrushSelectionBackground" Color="#315D69" />
+    <SolidColorBrush x:Key="BrushPending" Color="#E7B15D" />
+    <SolidColorBrush x:Key="BrushError" Color="#E47771" />
+
+    <FontFamily x:Key="FontMono">avares://DiskEditor.App/Assets/Fonts#Liberation Mono</FontFamily>
+</ResourceDictionary>
