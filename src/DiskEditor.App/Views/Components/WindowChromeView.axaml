@@ -1,0 +1,49 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             x:Class="DiskEditor.App.Views.Components.WindowChromeView"
+             Height="29">
+    <Grid RowDefinitions="1,*" Background="{StaticResource BrushWindowTitle}">
+        <Border Height="1" Background="{StaticResource BrushWindowTitleHighlight}" />
+        <Grid Grid.Row="1" ColumnDefinitions="*,Auto" Margin="3,0,4,2">
+            <Border Grid.Column="0" Background="Transparent"
+                    PointerPressed="OnTitleBarPointerPressed">
+                <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Spacing="5">
+                    <Image Source="/Assets/file-crispr.png" Width="16" Height="16" />
+                    <TextBlock Text="File Crispr" Foreground="White" FontSize="12"
+                               FontWeight="Bold" VerticalAlignment="Center" />
+                </StackPanel>
+            </Border>
+            <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center" Spacing="2">
+                <Button Classes="chromeButton" Click="OnMinimizeClick" ToolTip.Tip="Minimizar"
+                        AutomationProperties.Name="Minimizar">
+                    <Canvas Width="16" Height="16">
+                        <Rectangle Width="10" Height="2" Fill="#173B96" Canvas.Left="4" Canvas.Top="12" />
+                        <Rectangle Width="10" Height="2" Fill="White" Canvas.Left="3" Canvas.Top="11" />
+                    </Canvas>
+                </Button>
+                <Button Classes="chromeButton" Click="OnMaximizeClick" ToolTip.Tip="Maximizar ou restaurar"
+                        AutomationProperties.Name="Maximizar ou restaurar">
+                    <Grid Width="16" Height="16">
+                        <Canvas x:Name="MaximizeGlyph" Width="16" Height="16">
+                            <Rectangle Width="11" Height="10" Fill="#153A99" Canvas.Left="4" Canvas.Top="4" />
+                            <Rectangle Width="11" Height="10" Stroke="White" StrokeThickness="1" Canvas.Left="3" Canvas.Top="3" />
+                            <Rectangle Width="10" Height="2" Fill="White" Canvas.Left="3" Canvas.Top="3" />
+                        </Canvas>
+                        <Canvas x:Name="RestoreGlyph" Width="16" Height="16" IsVisible="False">
+                            <Rectangle Width="9" Height="8" Stroke="White" StrokeThickness="1" Canvas.Left="5" Canvas.Top="2" />
+                            <Rectangle Width="9" Height="8" Fill="#1551BA" Stroke="White" StrokeThickness="1" Canvas.Left="2" Canvas.Top="5" />
+                            <Rectangle Width="8" Height="2" Fill="White" Canvas.Left="2" Canvas.Top="5" />
+                        </Canvas>
+                    </Grid>
+                </Button>
+                <Button Classes="chromeButton closeButton" Click="OnCloseClick" ToolTip.Tip="Fechar"
+                        AutomationProperties.Name="Fechar" Margin="2,0,0,0">
+                    <Canvas Width="16" Height="16">
+                        <Path Data="M4 4 L12 12 M12 4 L4 12" Stroke="#8C2415" StrokeThickness="3" />
+                        <Path Data="M4 3 L12 11 M12 3 L4 11" Stroke="White" StrokeThickness="2" />
+                    </Canvas>
+                </Button>
+            </StackPanel>
+        </Grid>
+    </Grid>
+</UserControl>

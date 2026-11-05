@@ -1,0 +1,110 @@
+<Styles xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <Style Selector="Window">
+        <Setter Property="FontFamily" Value="{DynamicResource FontInterface}" />
+        <Setter Property="FontSize" Value="12" />
+        <Setter Property="Foreground" Value="{DynamicResource BrushText}" />
+    </Style>
+    <Style Selector="Button">
+        <Setter Property="CornerRadius" Value="0" />
+        <Setter Property="MinHeight" Value="22" />
+        <Setter Property="Padding" Value="8,2" />
+        <Setter Property="Background" Value="{DynamicResource BrushControlSurface}" />
+        <Setter Property="Foreground" Value="{DynamicResource BrushText}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource BrushBorder}" />
+        <Setter Property="BorderThickness" Value="1" />
+    </Style>
+    <Style Selector="Button:pointerover">
+        <Setter Property="Background" Value="{DynamicResource BrushHover}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource BrushSelection}" />
+    </Style>
+    <Style Selector="Button:pressed">
+        <Setter Property="Background" Value="{DynamicResource BrushPressed}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource BrushShadow}" />
+    </Style>
+    <Style Selector="Button:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+        <Setter Property="BorderBrush" Value="{DynamicResource BrushSelection}" />
+    </Style>
+    <Style Selector="Button:pressed /template/ ContentPresenter#PART_ContentPresenter">
+        <Setter Property="Background" Value="{DynamicResource BrushPressed}" />
+    </Style>
+    <Style Selector="Button:disabled">
+        <Setter Property="Foreground" Value="{DynamicResource BrushDisabledText}" />
+        <Setter Property="Background" Value="{DynamicResource BrushControlSurface}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource BrushBorder}" />
+    </Style>
+    <Style Selector="Button.chromeButton">
+        <Setter Property="Width" Value="21" />
+        <Setter Property="Height" Value="21" />
+        <Setter Property="MinHeight" Value="0" />
+        <Setter Property="Padding" Value="0" />
+        <Setter Property="CornerRadius" Value="3" />
+        <Setter Property="Background" Value="{DynamicResource BrushCaptionButton}" />
+        <Setter Property="BorderBrush" Value="#D5ECFF" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="HorizontalContentAlignment" Value="Center" />
+        <Setter Property="VerticalContentAlignment" Value="Center" />
+        <Setter Property="Template">
+            <ControlTemplate>
+                <Border Background="{TemplateBinding Background}"
+                        BorderBrush="{TemplateBinding BorderBrush}"
+                        BorderThickness="{TemplateBinding BorderThickness}"
+                        CornerRadius="{TemplateBinding CornerRadius}">
+                    <ContentPresenter Content="{TemplateBinding Content}"
+                                      HorizontalAlignment="Center" VerticalAlignment="Center" />
+                </Border>
+            </ControlTemplate>
+        </Setter>
+    </Style>
+    <Style Selector="Button.chromeButton:pointerover">
+        <Setter Property="Background" Value="{DynamicResource BrushCaptionButtonHover}" />
+    </Style>
+    <Style Selector="Button.chromeButton:pressed">
+        <Setter Property="Background" Value="{DynamicResource BrushWindowFrame}" />
+    </Style>
+    <Style Selector="Button.chromeButton.closeButton">
+        <Setter Property="Background" Value="{DynamicResource BrushCaptionClose}" />
+        <Setter Property="BorderBrush" Value="#FFD7C2" />
+    </Style>
+    <Style Selector="Button.chromeButton.closeButton:pointerover">
+        <Setter Property="Background" Value="{DynamicResource BrushCaptionCloseHover}" />
+    </Style>
+    <Style Selector="Button.chromeButton.closeButton:pressed">
+        <Setter Property="Background" Value="#B72D1A" />
+    </Style>
+    <Style Selector="TextBox">
+        <Setter Property="CornerRadius" Value="0" />
+        <Setter Property="MinHeight" Value="22" />
+        <Setter Property="Padding" Value="4,2" />
+        <Setter Property="Background" Value="{DynamicResource BrushWorkspace}" />
+        <Setter Property="Foreground" Value="{DynamicResource BrushText}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource BrushShadow}" />
+        <Setter Property="BorderThickness" Value="1" />
+    </Style>
+    <Style Selector="TextBox:disabled">
+        <Setter Property="Background" Value="{DynamicResource BrushSecondarySurface}" />
+        <Setter Property="Foreground" Value="{DynamicResource BrushDisabledText}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource BrushBorder}" />
+    </Style>
+    <Style Selector="Menu">
+        <Setter Property="Background" Value="{DynamicResource BrushControlSurface}" />
+        <Setter Property="Foreground" Value="{DynamicResource BrushText}" />
+    </Style>
+    <Style Selector="MenuItem">
+        <Setter Property="FontFamily" Value="{DynamicResource FontInterface}" />
+        <Setter Property="FontSize" Value="12" />
+        <Setter Property="Foreground" Value="{DynamicResource BrushText}" />
+        <Setter Property="Background" Value="{DynamicResource BrushControlSurface}" />
+    </Style>
+    <Style Selector="MenuItem:selected">
+        <Setter Property="Background" Value="{DynamicResource BrushSelection}" />
+        <Setter Property="Foreground" Value="{DynamicResource BrushSelectionText}" />
+    </Style>
+    <Style Selector="MenuItem:selected /template/ Border#root">
+        <Setter Property="Background" Value="{DynamicResource BrushSelection}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource BrushHeaderText}" />
+    </Style>
+    <Style Selector="MenuItem:disabled">
+        <Setter Property="Foreground" Value="{DynamicResource BrushDisabledText}" />
+    </Style>
+</Styles>
