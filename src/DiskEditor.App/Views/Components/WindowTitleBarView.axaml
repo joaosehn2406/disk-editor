@@ -1,6 +1,6 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             x:Class="DiskEditor.App.Views.Components.WindowChromeView"
+             x:Class="DiskEditor.App.Views.Components.WindowTitleBarView"
              Height="29">
     <Grid RowDefinitions="1,*" Background="{StaticResource BrushWindowTitle}">
         <Border Height="1" Background="{StaticResource BrushWindowTitleHighlight}" />

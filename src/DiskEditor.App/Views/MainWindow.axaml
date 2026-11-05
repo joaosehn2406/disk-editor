@@ -7,17 +7,28 @@
         x:DataType="vm:MainViewModel"
         Width="1280" Height="760" MinWidth="960" MinHeight="620"
         Title="Disk Editor — Console de Setores"
-        Background="{StaticResource BrushBackground}">
+        Icon="/Assets/file-crispr.ico"
+        WindowDecorations="None"
+        WindowStartupLocation="CenterScreen"
+        Background="{StaticResource BrushControlSurface}"
+        FontFamily="{StaticResource FontInterface}"
+        UseLayoutRounding="True">
     <Design.DataContext>
         <vm:MainViewModel />
     </Design.DataContext>
 
-    <Grid RowDefinitions="Auto,*,Auto">
-        <components:HeaderView Grid.Row="0" />
-        <Grid x:Name="BodyGrid" Grid.Row="1" ColumnDefinitions="202,*,242" Margin="12" ColumnSpacing="12">
-            <components:MapView Grid.Column="0" />
-            <Border Grid.Column="1" Background="{StaticResource BrushGrid}"
-                    BorderBrush="{StaticResource BrushBorder}" BorderThickness="1" ClipToBounds="True">
+    <Border x:Name="WindowFrame" BorderBrush="{StaticResource BrushWindowFrame}"
+            BorderThickness="4" Background="{StaticResource BrushControlSurface}"
+            PointerPressed="OnWindowFramePointerPressed"
+            PointerMoved="OnWindowFramePointerMoved"
+            PointerExited="OnWindowFramePointerExited">
+        <Grid RowDefinitions="29,Auto,*,Auto">
+            <components:WindowTitleBarView x:Name="WindowTitleBar" Grid.Row="0" />
+            <components:MenuAndToolbarView Grid.Row="1" />
+            <Grid x:Name="BodyGrid" Grid.Row="2" ColumnDefinitions="194,*,224">
+            <components:DiskMapPanel Grid.Column="0" />
+            <Border Grid.Column="1" Background="{StaticResource BrushWorkspace}"
+                    BorderBrush="{StaticResource BrushBorder}" BorderThickness="1,0,1,0" ClipToBounds="True">
                 <controls:HexViewport DocumentLength="{Binding DocumentLength}"
                                       HasDocument="{Binding HasDocument}"
                                       ViewportStartOffset="{Binding ViewportStartOffset, Mode=TwoWay}"
@@ -25,14 +36,18 @@
                                       SelectedOffset="{Binding SelectedOffset, Mode=TwoWay}"
                                       ModifiedOffsets="{Binding ModifiedOffsets}"
                                       TextBrush="{StaticResource BrushText}"
-                                      MutedBrush="{StaticResource BrushMuted}"
-                                      AccentBrush="{StaticResource BrushSelection}"
-                                      SelectionBackgroundBrush="{StaticResource BrushSelectionBackground}"
+                                      MutedBrush="{StaticResource BrushMutedText}"
+                                      AccentBrush="{StaticResource BrushHeaderText}"
+                                      SelectionBackgroundBrush="{StaticResource BrushSelection}"
+                                      SelectionTextBrush="{StaticResource BrushSelectionText}"
+                                      HeaderBrush="{StaticResource BrushPanelTitle}"
+                                      HeaderTextBrush="{StaticResource BrushHeaderText}"
                                       PendingBrush="{StaticResource BrushPending}"
                                       GridLineBrush="{StaticResource BrushBorder}" />
             </Border>
-            <components:InspectorView x:Name="InspectorPanel" Grid.Column="2" />
+            <components:DataInspectorPanel x:Name="InspectorPanel" Grid.Column="2" />
+            </Grid>
+            <components:StatusBarView Grid.Row="3" />
         </Grid>
-        <components:StatusBarView Grid.Row="2" />
-    </Grid>
+    </Border>
 </Window>

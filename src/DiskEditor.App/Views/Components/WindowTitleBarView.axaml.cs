@@ -4,9 +4,9 @@ using Avalonia.Interactivity;
 
 namespace DiskEditor.App.Views.Components;
 
-public partial class WindowChromeView : UserControl
+public partial class WindowTitleBarView : UserControl
 {
-    public WindowChromeView() => InitializeComponent();
+    public WindowTitleBarView() => InitializeComponent();
 
     public void UpdateWindowState(WindowState state)
     {

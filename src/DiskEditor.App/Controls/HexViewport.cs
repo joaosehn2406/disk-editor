@@ -6,17 +6,14 @@ using Avalonia.Controls;
 using Avalonia.Data;
 using Avalonia.Input;
 using Avalonia.Media;
+using DiskEditor.App.Utils;
 
 namespace DiskEditor.App.Controls;
 
 /// <summary>Renders a page of bytes without owning or changing document data.</summary>
 public sealed class HexViewport : Control
 {
-    private const int BytesPerRow = 16;
-    private const double FontSize = 13;
-    private const double RowHeight = 22;
-    private const double LeftPadding = 14;
-    private const double TopPadding = 12;
+    private const double FirstRowTop = HexViewportConstants.HeaderHeight + 3;
 
     public static readonly StyledProperty<long> DocumentLengthProperty =
         AvaloniaProperty.Register<HexViewport, long>(nameof(DocumentLength));
@@ -31,13 +28,19 @@ public sealed class HexViewport : Control
     public static readonly StyledProperty<IReadOnlySet<long>?> ModifiedOffsetsProperty =
         AvaloniaProperty.Register<HexViewport, IReadOnlySet<long>?>(nameof(ModifiedOffsets));
     public static readonly StyledProperty<IBrush> TextBrushProperty =
-        AvaloniaProperty.Register<HexViewport, IBrush>(nameof(TextBrush), Brushes.White);
+        AvaloniaProperty.Register<HexViewport, IBrush>(nameof(TextBrush), Brushes.Black);
     public static readonly StyledProperty<IBrush> MutedBrushProperty =
         AvaloniaProperty.Register<HexViewport, IBrush>(nameof(MutedBrush), Brushes.Gray);
     public static readonly StyledProperty<IBrush> AccentBrushProperty =
-        AvaloniaProperty.Register<HexViewport, IBrush>(nameof(AccentBrush), Brushes.Cyan);
+        AvaloniaProperty.Register<HexViewport, IBrush>(nameof(AccentBrush), Brushes.Navy);
     public static readonly StyledProperty<IBrush> SelectionBackgroundBrushProperty =
-        AvaloniaProperty.Register<HexViewport, IBrush>(nameof(SelectionBackgroundBrush), Brushes.DarkSlateGray);
+        AvaloniaProperty.Register<HexViewport, IBrush>(nameof(SelectionBackgroundBrush), Brushes.RoyalBlue);
+    public static readonly StyledProperty<IBrush> SelectionTextBrushProperty =
+        AvaloniaProperty.Register<HexViewport, IBrush>(nameof(SelectionTextBrush), Brushes.White);
+    public static readonly StyledProperty<IBrush> HeaderBrushProperty =
+        AvaloniaProperty.Register<HexViewport, IBrush>(nameof(HeaderBrush), Brushes.LightGray);
+    public static readonly StyledProperty<IBrush> HeaderTextBrushProperty =
+        AvaloniaProperty.Register<HexViewport, IBrush>(nameof(HeaderTextBrush), Brushes.Navy);
     public static readonly StyledProperty<IBrush> PendingBrushProperty =
         AvaloniaProperty.Register<HexViewport, IBrush>(nameof(PendingBrush), Brushes.Orange);
     public static readonly StyledProperty<IBrush> GridLineBrushProperty =
@@ -53,6 +56,9 @@ public sealed class HexViewport : Control
     public IBrush MutedBrush { get => GetValue(MutedBrushProperty); set => SetValue(MutedBrushProperty, value); }
     public IBrush AccentBrush { get => GetValue(AccentBrushProperty); set => SetValue(AccentBrushProperty, value); }
     public IBrush SelectionBackgroundBrush { get => GetValue(SelectionBackgroundBrushProperty); set => SetValue(SelectionBackgroundBrushProperty, value); }
+    public IBrush SelectionTextBrush { get => GetValue(SelectionTextBrushProperty); set => SetValue(SelectionTextBrushProperty, value); }
+    public IBrush HeaderBrush { get => GetValue(HeaderBrushProperty); set => SetValue(HeaderBrushProperty, value); }
+    public IBrush HeaderTextBrush { get => GetValue(HeaderTextBrushProperty); set => SetValue(HeaderTextBrushProperty, value); }
     public IBrush PendingBrush { get => GetValue(PendingBrushProperty); set => SetValue(PendingBrushProperty, value); }
     public IBrush GridLineBrush { get => GetValue(GridLineBrushProperty); set => SetValue(GridLineBrushProperty, value); }
 
@@ -62,6 +68,7 @@ public sealed class HexViewport : Control
     static HexViewport() => AffectsRender<HexViewport>(DocumentLengthProperty, HasDocumentProperty,
         ViewportStartOffsetProperty, VisibleBytesProperty, SelectedOffsetProperty, ModifiedOffsetsProperty,
         TextBrushProperty, MutedBrushProperty, AccentBrushProperty, SelectionBackgroundBrushProperty,
+        SelectionTextBrushProperty, HeaderBrushProperty, HeaderTextBrushProperty,
         PendingBrushProperty, GridLineBrushProperty);
 
     public HexViewport() => Focusable = true;
@@ -70,30 +77,37 @@ public sealed class HexViewport : Control
     {
         base.Render(context);
         _characterWidth = CreateText("0", TextBrush).Width;
-        double hexStartX = LeftPadding + 11 * _characterWidth;
-        double asciiStartX = hexStartX + 50 * _characterWidth;
-        context.DrawText(CreateText("OFFSET", AccentBrush), new Point(LeftPadding, TopPadding));
-        for (int columnIndex = 0; columnIndex < BytesPerRow; columnIndex++)
-            context.DrawText(CreateText(columnIndex.ToString("X2"), AccentBrush),
-                new Point(hexStartX + HexColumnPosition(columnIndex), TopPadding));
-        context.DrawText(CreateText("ASCII", AccentBrush), new Point(asciiStartX, TopPadding));
-        context.DrawLine(new Pen(GridLineBrush, 1), new Point(LeftPadding, TopPadding + 24),
-            new Point(Bounds.Width - LeftPadding, TopPadding + 24));
+        double hexStartX = HexViewportConstants.LeftPadding + 10 * _characterWidth;
+        double asciiStartX = hexStartX + HexViewportConstants.AsciiStartInCharacters * _characterWidth;
+        context.DrawRectangle(HeaderBrush, null, new Rect(0, 0, Bounds.Width, HexViewportConstants.HeaderHeight));
+        context.DrawText(CreateText("Offset", HeaderTextBrush), new Point(HexViewportConstants.LeftPadding, HexViewportConstants.TopPadding));
+        for (int columnIndex = 0; columnIndex < HexViewportConstants.BytesPerRow; columnIndex++)
+            context.DrawText(CreateText(columnIndex.ToString("X2"), HeaderTextBrush),
+                new Point(hexStartX + HexColumnPosition(columnIndex), HexViewportConstants.TopPadding));
+        context.DrawText(CreateText("ASCII", HeaderTextBrush), new Point(asciiStartX, HexViewportConstants.TopPadding));
+        context.DrawLine(new Pen(GridLineBrush, 1), new Point(0, HexViewportConstants.HeaderHeight - 0.5),
+            new Point(Bounds.Width, HexViewportConstants.HeaderHeight - 0.5));
+        double offsetDividerX = Math.Round(hexStartX - _characterWidth) + 0.5;
+        double asciiDividerX = Math.Round(asciiStartX - _characterWidth) + 0.5;
+        context.DrawLine(new Pen(GridLineBrush, 1), new Point(offsetDividerX, 0),
+            new Point(offsetDividerX, Bounds.Height));
+        context.DrawLine(new Pen(GridLineBrush, 1), new Point(asciiDividerX, 0),
+            new Point(asciiDividerX, Bounds.Height));
 
         if (!HasDocument || DocumentLength == 0)
         {
-            string message = HasDocument ? "ARQUIVO VAZIO" : "NENHUM ARQUIVO ABERTO";
-            context.DrawText(CreateText(message, MutedBrush), new Point(LeftPadding, TopPadding + 44));
+            string message = HasDocument ? "Arquivo vazio" : "Nenhum arquivo aberto";
+            context.DrawText(CreateText(message, MutedBrush), new Point(hexStartX + 4, FirstRowTop + 4));
             return;
         }
 
         for (int rowIndex = 0; rowIndex < VisibleRowCount(); rowIndex++)
         {
-            long rowStartOffset = ViewportStartOffset + rowIndex * BytesPerRow;
+            long rowStartOffset = ViewportStartOffset + rowIndex * HexViewportConstants.BytesPerRow;
             if (rowStartOffset >= DocumentLength) break;
-            double rowY = TopPadding + 33 + rowIndex * RowHeight;
-            context.DrawText(CreateText(rowStartOffset.ToString("X8"), MutedBrush), new Point(LeftPadding, rowY));
-            for (int columnIndex = 0; columnIndex < BytesPerRow; columnIndex++)
+            double rowY = FirstRowTop + rowIndex * HexViewportConstants.RowHeight;
+            context.DrawText(CreateText(rowStartOffset.ToString("X8"), MutedBrush), new Point(HexViewportConstants.LeftPadding, rowY));
+            for (int columnIndex = 0; columnIndex < HexViewportConstants.BytesPerRow; columnIndex++)
             {
                 long byteOffset = rowStartOffset + columnIndex;
                 long pageIndex = byteOffset - ViewportStartOffset;
@@ -106,16 +120,16 @@ public sealed class HexViewport : Control
                 if (isSelected)
                 {
                     context.DrawRectangle(SelectionBackgroundBrush, null,
-                        new Rect(hexX - 2, rowY - 2, 2 * _characterWidth + 4, RowHeight - 2));
+                        new Rect(hexX - 2, rowY - 1, 2 * _characterWidth + 4, HexViewportConstants.RowHeight - 1));
                     context.DrawRectangle(SelectionBackgroundBrush, null,
-                        new Rect(asciiX - 2, rowY - 2, _characterWidth + 4, RowHeight - 2));
+                        new Rect(asciiX - 2, rowY - 1, _characterWidth + 4, HexViewportConstants.RowHeight - 1));
                 }
-                IBrush valueBrush = isModified ? PendingBrush : TextBrush;
+                IBrush valueBrush = isSelected ? SelectionTextBrush : isModified ? PendingBrush : TextBrush;
                 context.DrawText(CreateText(value.ToString("X2"), valueBrush), new Point(hexX, rowY));
                 context.DrawText(CreateText(ToPrintableCharacter(value).ToString(), valueBrush), new Point(asciiX, rowY));
                 if (isModified)
-                    context.DrawLine(new Pen(PendingBrush, 1), new Point(hexX, rowY + 16),
-                        new Point(hexX + 2 * _characterWidth, rowY + 16));
+                    context.DrawLine(new Pen(PendingBrush, 1), new Point(hexX, rowY + 14),
+                        new Point(hexX + 2 * _characterWidth, rowY + 14));
             }
         }
         if (IsFocused)
@@ -128,22 +142,23 @@ public sealed class HexViewport : Control
         if (!HasDocument || DocumentLength == 0) return;
         Focus();
         Point pointer = args.GetPosition(this);
-        int rowIndex = (int)Math.Floor((pointer.Y - TopPadding - 33) / RowHeight);
+        int rowIndex = (int)Math.Floor((pointer.Y - FirstRowTop) / HexViewportConstants.RowHeight);
         if (rowIndex < 0 || rowIndex >= VisibleRowCount()) return;
-        double hexStartX = LeftPadding + 11 * _characterWidth;
-        double asciiStartX = hexStartX + 50 * _characterWidth;
+        double hexStartX = HexViewportConstants.LeftPadding + 10 * _characterWidth;
+        double asciiStartX = hexStartX + HexViewportConstants.AsciiStartInCharacters * _characterWidth;
         int columnIndex;
-        if (pointer.X >= asciiStartX && pointer.X < asciiStartX + BytesPerRow * _characterWidth)
+        if (pointer.X >= asciiStartX && pointer.X < asciiStartX + HexViewportConstants.BytesPerRow * _characterWidth)
             columnIndex = (int)((pointer.X - asciiStartX) / _characterWidth);
         else if (pointer.X >= hexStartX && pointer.X < asciiStartX)
         {
             double characterPosition = (pointer.X - hexStartX) / _characterWidth;
+            if (characterPosition is >= 24 and < 26) return;
             columnIndex = characterPosition < 24 ? (int)(characterPosition / 3) :
                 (int)((characterPosition - 2) / 3);
         }
         else return;
-        if (columnIndex is < 0 or >= BytesPerRow) return;
-        SelectByte(ViewportStartOffset + rowIndex * BytesPerRow + columnIndex);
+        if (columnIndex is < 0 or >= HexViewportConstants.BytesPerRow) return;
+        SelectByte(ViewportStartOffset + rowIndex * HexViewportConstants.BytesPerRow + columnIndex);
         args.Handled = true;
     }
 
@@ -151,11 +166,11 @@ public sealed class HexViewport : Control
     {
         base.OnPointerWheelChanged(args);
         if (!HasDocument || DocumentLength == 0) return;
-        long finalRowIndex = (DocumentLength - 1) / BytesPerRow;
+        long finalRowIndex = (DocumentLength - 1) / HexViewportConstants.BytesPerRow;
         long maximumFirstRow = Math.Max(0, finalRowIndex - VisibleRowCount() + 1);
-        long firstRow = ViewportStartOffset / BytesPerRow;
+        long firstRow = ViewportStartOffset / HexViewportConstants.BytesPerRow;
         long nextRow = Math.Clamp(firstRow - Math.Sign(args.Delta.Y) * 3L, 0, maximumFirstRow);
-        SetCurrentValue(ViewportStartOffsetProperty, nextRow * BytesPerRow);
+        SetCurrentValue(ViewportStartOffsetProperty, nextRow * HexViewportConstants.BytesPerRow);
         args.Handled = true;
     }
 
@@ -168,14 +183,14 @@ public sealed class HexViewport : Control
         {
             Key.Left => currentOffset - 1,
             Key.Right => currentOffset + 1,
-            Key.Up => currentOffset - BytesPerRow,
-            Key.Down => currentOffset + BytesPerRow,
-            Key.PageUp => currentOffset - VisibleRowCount() * BytesPerRow,
-            Key.PageDown => currentOffset + VisibleRowCount() * BytesPerRow,
+            Key.Up => currentOffset - HexViewportConstants.BytesPerRow,
+            Key.Down => currentOffset + HexViewportConstants.BytesPerRow,
+            Key.PageUp => currentOffset - VisibleRowCount() * HexViewportConstants.BytesPerRow,
+            Key.PageDown => currentOffset + VisibleRowCount() * HexViewportConstants.BytesPerRow,
             Key.Home when args.KeyModifiers.HasFlag(KeyModifiers.Control) => 0,
             Key.End when args.KeyModifiers.HasFlag(KeyModifiers.Control) => DocumentLength - 1,
-            Key.Home => currentOffset / BytesPerRow * BytesPerRow,
-            Key.End => Math.Min(DocumentLength - 1, currentOffset / BytesPerRow * BytesPerRow + BytesPerRow - 1),
+            Key.Home => currentOffset / HexViewportConstants.BytesPerRow * HexViewportConstants.BytesPerRow,
+            Key.End => Math.Min(DocumentLength - 1, currentOffset / HexViewportConstants.BytesPerRow * HexViewportConstants.BytesPerRow + HexViewportConstants.BytesPerRow - 1),
             _ => currentOffset
         };
         if (nextOffset == currentOffset) return;
@@ -187,19 +202,19 @@ public sealed class HexViewport : Control
     {
         long selectedOffset = Math.Clamp(offset, 0, DocumentLength - 1);
         SetCurrentValue(SelectedOffsetProperty, selectedOffset);
-        long firstVisibleRow = ViewportStartOffset / BytesPerRow;
-        long selectedRow = selectedOffset / BytesPerRow;
+        long firstVisibleRow = ViewportStartOffset / HexViewportConstants.BytesPerRow;
+        long selectedRow = selectedOffset / HexViewportConstants.BytesPerRow;
         if (selectedRow < firstVisibleRow)
-            SetCurrentValue(ViewportStartOffsetProperty, selectedRow * BytesPerRow);
+            SetCurrentValue(ViewportStartOffsetProperty, selectedRow * HexViewportConstants.BytesPerRow);
         else if (selectedRow >= firstVisibleRow + VisibleRowCount())
-            SetCurrentValue(ViewportStartOffsetProperty, (selectedRow - VisibleRowCount() + 1) * BytesPerRow);
+            SetCurrentValue(ViewportStartOffsetProperty, (selectedRow - VisibleRowCount() + 1) * HexViewportConstants.BytesPerRow);
     }
 
     private FormattedText CreateText(string value, IBrush brush) =>
         new(value, CultureInfo.InvariantCulture, FlowDirection.LeftToRight,
-            new Typeface(_fontFamily), FontSize, brush);
+            new Typeface(_fontFamily), HexViewportConstants.FontSize, brush);
     private double HexColumnPosition(int columnIndex) =>
         (columnIndex * 3 + (columnIndex >= 8 ? 2 : 0)) * _characterWidth;
-    private int VisibleRowCount() => Math.Max(1, (int)Math.Floor((Bounds.Height - TopPadding - 33) / RowHeight));
+    private int VisibleRowCount() => Math.Max(1, (int)Math.Floor((Bounds.Height - FirstRowTop - 2) / HexViewportConstants.RowHeight));
     private static char ToPrintableCharacter(byte value) => value is >= 32 and <= 126 ? (char)value : '·';
 }

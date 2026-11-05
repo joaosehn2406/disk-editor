@@ -1,0 +1,19 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:DiskEditor.App.ViewModels"
+             x:Class="DiskEditor.App.Views.Components.DiskMapPanel"
+             x:DataType="vm:MainViewModel">
+    <Grid RowDefinitions="23,*" Background="{StaticResource BrushWorkspace}">
+        <Border Grid.Row="0" Background="{StaticResource BrushPanelTitle}"
+                BorderBrush="{StaticResource BrushBorder}" BorderThickness="0,0,0,1">
+            <TextBlock Text="Mapa do disco" Margin="7,3" FontWeight="Bold"
+                       Foreground="{StaticResource BrushHeaderText}" />
+        </Border>
+        <Border Grid.Row="1" Background="{StaticResource BrushWorkspace}"
+                BorderBrush="{StaticResource BrushHighlight}" BorderThickness="1,1,0,0">
+            <TextBlock Text="{Binding MapDescription}" Margin="10,8"
+                       TextWrapping="Wrap" VerticalAlignment="Top"
+                       Foreground="{StaticResource BrushMutedText}" />
+        </Border>
+    </Grid>
+</UserControl>
