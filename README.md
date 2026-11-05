@@ -1,17 +1,44 @@
-# Disk Editor
+# Disk Editor — File Crispr
 
-Interface do Console de Setores em Avalonia 12 e .NET 10, organizada como um utilitário desktop clássico da era Windows XP.
+O **File Crispr** é um editor hexadecimal para inspecionar e alterar arquivos e imagens de disco em baixo nível. A interface busca a aparência de um utilitário clássico do Windows XP, com barras, painéis e controles inspirados nos programas daquela época.
 
-## Abrir no Rider
+## Objetivo
 
-Selecione `DiskEditor.sln` na raiz do projeto. O aplicativo está em `src/DiskEditor.App`.
+O projeto pretende oferecer uma forma visual de examinar o conteúdo de um arquivo byte a byte. A pessoa usuária deverá poder navegar por offsets e setores, consultar os valores em hexadecimal e ASCII, interpretar os dados selecionados e editar bytes com controle sobre as alterações.
 
-## Executar
+## Escopo atual
+
+O projeto está na etapa de construção da interface desktop. A janela e seus painéis já apresentam a identidade visual retro e a área HEX desenha o cabeçalho, offsets, bytes, texto ASCII e seleção. A interface ainda não está conectada ao mecanismo de leitura e gravação de arquivos; por isso, os comandos que dependem de um documento permanecem desabilitados.
+
+O desenho da área HEX recebe o estado da aplicação, como os bytes visíveis e o offset selecionado. A interface apresenta esse estado e comunica a seleção feita pela pessoa usuária. A leitura, a edição e a gravação dos dados pertencem à lógica do editor, que será integrada em etapas futuras.
+
+## Funcionalidades planejadas
+
+- Abrir um arquivo ou imagem de disco e navegar pelo conteúdo.
+- Exibir bytes em hexadecimal e ASCII, organizados por offset.
+- Navegar por offset e por LBA (endereço de bloco lógico).
+- Inspecionar o valor selecionado e sua interpretação.
+- Editar bytes, acompanhar alterações pendentes e desfazer ou refazer operações.
+- Salvar as alterações com controle explícito sobre a gravação.
+
+## Tecnologia e direção
+
+A aplicação usa **C#**, **.NET 10** e **Avalonia 12**. O foco inicial é uma aplicação desktop para Windows, com visual inspirado no Windows XP. A escolha do Avalonia permite avaliar suporte a outros sistemas desktop sem mudar a tecnologia da interface.
+
+A organização do projeto separa a apresentação visual, o estado da interface e a futura lógica de documentos. Essa separação permite desenvolver e ajustar a interface sem colocar a leitura e a edição de arquivos dentro do código responsável por desenhar a tela.
+
+## Abrir e executar
+
+Abra `DiskEditor.sln` no Rider. Para iniciar pelo terminal, execute na raiz do projeto:
 
 ```bash
 dotnet run --project src/DiskEditor.App
 ```
 
-Esta etapa contém somente a interface visual. A janela inicia sem arquivo aberto; os comandos de arquivo e edição ficam desabilitados até a integração com o motor de dados. O controle HEX recebe tamanho, posição inicial e bytes visíveis por propriedades, sem criar conteúdo por conta própria.
+Para compilar a solução:
 
-Consulte [DESIGN.md](DESIGN.md) para a organização dos componentes. A fonte Liberation Mono está em `src/DiskEditor.App/Assets/Fonts`, com sua licença OFL.
+```bash
+dotnet build DiskEditor.sln
+```
+
+É necessário ter o SDK do .NET 10 instalado. O projeto restaura as dependências do Avalonia e do CommunityToolkit.Mvvm durante a compilação.
