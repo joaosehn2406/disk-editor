@@ -253,18 +253,18 @@
           }
         }
       },
-      "Avalonia.Themes.Fluent/12.1.5": {
+      "Avalonia.Themes.Simple/12.1.5": {
         "type": "package",
         "dependencies": {
           "Avalonia": "12.1.5"
         },
         "compile": {
-          "lib/net10.0/Avalonia.Themes.Fluent.dll": {
+          "lib/net10.0/Avalonia.Themes.Simple.dll": {
             "related": ".xml"
           }
         },
         "runtime": {
-          "lib/net10.0/Avalonia.Themes.Fluent.dll": {
+          "lib/net10.0/Avalonia.Themes.Simple.dll": {
             "related": ".xml"
           }
         }
@@ -998,21 +998,21 @@
         "lib/net8.0/Avalonia.Skia.xml"
       ]
     },
-    "Avalonia.Themes.Fluent/12.1.5": {
-      "sha512": "FGjtJEpeVIbth+u4r507c9nbm1NQWLTvT3RC4e/yqDceRC4crAl37zVUloElA6rexDz69y0WvDfMLGX+t12yBQ==",
+    "Avalonia.Themes.Simple/12.1.5": {
+      "sha512": "FxVUfpQaNOoKr0fGQeO3BG4bxEJW2dwEubL65qdSC2RqDksj3aGtTmOPL4+nFI9yoASf4/EuCH90T+YBDAn+VQ==",
       "type": "package",
-      "path": "avalonia.themes.fluent/12.1.5",
+      "path": "avalonia.themes.simple/12.1.5",
       "files": [
         ".nupkg.metadata",
         ".signature.p7s",
         "Icon.png",
         "_manifest/cyclonedx/bom.cdx.json",
-        "avalonia.themes.fluent.12.1.5.nupkg.sha512",
-        "avalonia.themes.fluent.nuspec",
-        "lib/net10.0/Avalonia.Themes.Fluent.dll",
-        "lib/net10.0/Avalonia.Themes.Fluent.xml",
-        "lib/net8.0/Avalonia.Themes.Fluent.dll",
-        "lib/net8.0/Avalonia.Themes.Fluent.xml"
+        "avalonia.themes.simple.12.1.5.nupkg.sha512",
+        "avalonia.themes.simple.nuspec",
+        "lib/net10.0/Avalonia.Themes.Simple.dll",
+        "lib/net10.0/Avalonia.Themes.Simple.xml",
+        "lib/net8.0/Avalonia.Themes.Simple.dll",
+        "lib/net8.0/Avalonia.Themes.Simple.xml"
       ]
     },
     "Avalonia.Win32/12.1.5": {
@@ -1667,7 +1667,7 @@
       "Avalonia >= 12.1.5",
       "Avalonia.Desktop >= 12.1.5",
       "Avalonia.Fonts.Inter >= 12.1.5",
-      "Avalonia.Themes.Fluent >= 12.1.5",
+      "Avalonia.Themes.Simple >= 12.1.5",
       "AvaloniaUI.DiagnosticsSupport >= 2.2.3",
       "CommunityToolkit.Mvvm >= 8.4.2"
     ]
@@ -1696,6 +1696,7 @@
       },
       "frameworks": {
         "net10.0": {
+          "framework": "net10.0",
           "targetAlias": "net10.0",
           "projectReferences": {}
         }
@@ -1714,6 +1715,7 @@
     },
     "frameworks": {
       "net10.0": {
+        "framework": "net10.0",
         "targetAlias": "net10.0",
         "dependencies": {
           "Avalonia": {
@@ -1728,7 +1730,7 @@
             "target": "Package",
             "version": "[12.1.5, )"
           },
-          "Avalonia.Themes.Fluent": {
+          "Avalonia.Themes.Simple": {
             "target": "Package",
             "version": "[12.1.5, )"
           },

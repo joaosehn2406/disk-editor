@@ -1,6 +1,6 @@
 {
   "version": 2,
-  "dgSpecHash": "23i5Rl6rGQw=",
+  "dgSpecHash": "pxuBNX4HuDo=",
   "success": true,
   "projectFilePath": "/home/joaopedro/Documents/so/disk-editor/src/DiskEditor.App/DiskEditor.App.csproj",
   "expectedPackageFiles": [
@@ -15,7 +15,7 @@
     "/home/joaopedro/.nuget/packages/avalonia.native/12.1.5/avalonia.native.12.1.5.nupkg.sha512",
     "/home/joaopedro/.nuget/packages/avalonia.remote.protocol/12.1.5/avalonia.remote.protocol.12.1.5.nupkg.sha512",
     "/home/joaopedro/.nuget/packages/avalonia.skia/12.1.5/avalonia.skia.12.1.5.nupkg.sha512",
-    "/home/joaopedro/.nuget/packages/avalonia.themes.fluent/12.1.5/avalonia.themes.fluent.12.1.5.nupkg.sha512",
+    "/home/joaopedro/.nuget/packages/avalonia.themes.simple/12.1.5/avalonia.themes.simple.12.1.5.nupkg.sha512",
     "/home/joaopedro/.nuget/packages/avalonia.win32/12.1.5/avalonia.win32.12.1.5.nupkg.sha512",
     "/home/joaopedro/.nuget/packages/avalonia.x11/12.1.5/avalonia.x11.12.1.5.nupkg.sha512",
     "/home/joaopedro/.nuget/packages/avaloniaui.diagnosticssupport/2.2.3/avaloniaui.diagnosticssupport.2.2.3.nupkg.sha512",

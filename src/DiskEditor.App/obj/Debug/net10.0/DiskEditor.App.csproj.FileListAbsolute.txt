@@ -22,7 +22,6 @@
 /home/joaopedro/Documents/so/disk-editor/src/DiskEditor.App/bin/Debug/net10.0/Avalonia.Native.dll
 /home/joaopedro/Documents/so/disk-editor/src/DiskEditor.App/bin/Debug/net10.0/Avalonia.Remote.Protocol.dll
 /home/joaopedro/Documents/so/disk-editor/src/DiskEditor.App/bin/Debug/net10.0/Avalonia.Skia.dll
-/home/joaopedro/Documents/so/disk-editor/src/DiskEditor.App/bin/Debug/net10.0/Avalonia.Themes.Fluent.dll
 /home/joaopedro/Documents/so/disk-editor/src/DiskEditor.App/bin/Debug/net10.0/Avalonia.Win32.Automation.dll
 /home/joaopedro/Documents/so/disk-editor/src/DiskEditor.App/bin/Debug/net10.0/Avalonia.Win32.dll
 /home/joaopedro/Documents/so/disk-editor/src/DiskEditor.App/bin/Debug/net10.0/Avalonia.X11.dll
@@ -90,3 +89,5 @@
 /home/joaopedro/Documents/so/disk-editor/src/DiskEditor.App/obj/Debug/net10.0/DiskEditor.App.pdb
 /home/joaopedro/Documents/so/disk-editor/src/DiskEditor.App/obj/Debug/net10.0/DiskEditor.App.genruntimeconfig.cache
 /home/joaopedro/Documents/so/disk-editor/src/DiskEditor.App/obj/Debug/net10.0/ref/DiskEditor.App.dll
+/home/joaopedro/Documents/so/disk-editor/src/DiskEditor.App/bin/Debug/net10.0/Avalonia.Themes.Simple.dll
+/home/joaopedro/Documents/so/disk-editor/src/DiskEditor.App/obj/Debug/net10.0/DiskEditor.App.sourcelink.json

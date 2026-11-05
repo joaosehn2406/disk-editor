@@ -1,22 +1,38 @@
 <Window xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:vm="using:DiskEditor.App.ViewModels"
-        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
-        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
-        mc:Ignorable="d" d:DesignWidth="800" d:DesignHeight="450"
+        xmlns:components="using:DiskEditor.App.Views.Components"
+        xmlns:controls="using:DiskEditor.App.Controls"
         x:Class="DiskEditor.App.Views.MainWindow"
         x:DataType="vm:MainViewModel"
-        Icon="/Assets/avalonia-logo.ico"
-        Title="DiskEditor.App">
-
+        Width="1280" Height="760" MinWidth="960" MinHeight="620"
+        Title="Disk Editor — Console de Setores"
+        Background="{StaticResource BrushBackground}">
     <Design.DataContext>
-        <!-- This only sets the DataContext for the previewer in an IDE,
-             to set the actual DataContext for runtime, set the DataContext property in code (look at App.axaml.cs) -->
         <vm:MainViewModel />
     </Design.DataContext>
 
-    <TextBox Text="{Binding Greeting}"
-             HorizontalAlignment="Center"
-             VerticalAlignment="Center" />
-
+    <Grid RowDefinitions="Auto,*,Auto">
+        <components:HeaderView Grid.Row="0" />
+        <Grid x:Name="BodyGrid" Grid.Row="1" ColumnDefinitions="202,*,242" Margin="12" ColumnSpacing="12">
+            <components:MapView Grid.Column="0" />
+            <Border Grid.Column="1" Background="{StaticResource BrushGrid}"
+                    BorderBrush="{StaticResource BrushBorder}" BorderThickness="1" ClipToBounds="True">
+                <controls:HexViewport DocumentLength="{Binding DocumentLength}"
+                                      HasDocument="{Binding HasDocument}"
+                                      ViewportStartOffset="{Binding ViewportStartOffset, Mode=TwoWay}"
+                                      VisibleBytes="{Binding VisibleBytes}"
+                                      SelectedOffset="{Binding SelectedOffset, Mode=TwoWay}"
+                                      ModifiedOffsets="{Binding ModifiedOffsets}"
+                                      TextBrush="{StaticResource BrushText}"
+                                      MutedBrush="{StaticResource BrushMuted}"
+                                      AccentBrush="{StaticResource BrushSelection}"
+                                      SelectionBackgroundBrush="{StaticResource BrushSelectionBackground}"
+                                      PendingBrush="{StaticResource BrushPending}"
+                                      GridLineBrush="{StaticResource BrushBorder}" />
+            </Border>
+            <components:InspectorView x:Name="InspectorPanel" Grid.Column="2" />
+        </Grid>
+        <components:StatusBarView Grid.Row="2" />
+    </Grid>
 </Window>
