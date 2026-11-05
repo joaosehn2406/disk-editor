@@ -9,7 +9,7 @@ build_property.AvaloniaNameGeneratorAttachDevTools = true
 build_property.AvaloniaUseCompiledBindingsByDefault = true
 build_property.AvaloniaMainPackageVersion = 12.1.5
 build_property.AvaloniaPreviewerNetCoreToolPath = /home/joaopedro/.nuget/packages/avalonia/12.1.5/buildTransitive//../tools/net8.0/designer/Avalonia.Designer.HostApp.dll
-build_property.AvaloniaResourcePaths = /home/joaopedro/Documents/so/disk-editor/src/DiskEditor.App/Assets/avalonia-logo.ico,/home/joaopedro/Documents/so/disk-editor/src/DiskEditor.App/Assets/Fonts/LiberationMono-Regular.ttf,/home/joaopedro/Documents/so/disk-editor/src/DiskEditor.App/Assets/Fonts/OFL-Liberation-Mono.txt,/home/joaopedro/Documents/so/disk-editor/src/DiskEditor.App/App.axaml,/home/joaopedro/Documents/so/disk-editor/src/DiskEditor.App/Styles/Colors.axaml,/home/joaopedro/Documents/so/disk-editor/src/DiskEditor.App/Views/Components/HeaderView.axaml,/home/joaopedro/Documents/so/disk-editor/src/DiskEditor.App/Views/Components/InspectorView.axaml,/home/joaopedro/Documents/so/disk-editor/src/DiskEditor.App/Views/Components/MapView.axaml,/home/joaopedro/Documents/so/disk-editor/src/DiskEditor.App/Views/Components/StatusBarView.axaml,/home/joaopedro/Documents/so/disk-editor/src/DiskEditor.App/Views/MainWindow.axaml
+build_property.AvaloniaResourcePaths = /home/joaopedro/Documents/so/disk-editor/src/DiskEditor.App/Assets/edit-pencil.png,/home/joaopedro/Documents/so/disk-editor/src/DiskEditor.App/Assets/file-crispr.ico,/home/joaopedro/Documents/so/disk-editor/src/DiskEditor.App/Assets/file-crispr.png,/home/joaopedro/Documents/so/disk-editor/src/DiskEditor.App/Assets/Fonts/LiberationMono-Regular.ttf,/home/joaopedro/Documents/so/disk-editor/src/DiskEditor.App/Assets/Fonts/OFL-Liberation-Mono.txt,/home/joaopedro/Documents/so/disk-editor/src/DiskEditor.App/Assets/go-arrow.png,/home/joaopedro/Documents/so/disk-editor/src/DiskEditor.App/Assets/open-folder.png,/home/joaopedro/Documents/so/disk-editor/src/DiskEditor.App/Assets/redo-arrow.png,/home/joaopedro/Documents/so/disk-editor/src/DiskEditor.App/Assets/save-floppy.png,/home/joaopedro/Documents/so/disk-editor/src/DiskEditor.App/Assets/undo-arrow.png,/home/joaopedro/Documents/so/disk-editor/src/DiskEditor.App/App.axaml,/home/joaopedro/Documents/so/disk-editor/src/DiskEditor.App/Styles/ClassicControls.axaml,/home/joaopedro/Documents/so/disk-editor/src/DiskEditor.App/Styles/Colors.axaml,/home/joaopedro/Documents/so/disk-editor/src/DiskEditor.App/Views/Components/DataInspectorPanel.axaml,/home/joaopedro/Documents/so/disk-editor/src/DiskEditor.App/Views/Components/DiskMapPanel.axaml,/home/joaopedro/Documents/so/disk-editor/src/DiskEditor.App/Views/Components/MenuAndToolbarView.axaml,/home/joaopedro/Documents/so/disk-editor/src/DiskEditor.App/Views/Components/StatusBarView.axaml,/home/joaopedro/Documents/so/disk-editor/src/DiskEditor.App/Views/Components/WindowTitleBarView.axaml,/home/joaopedro/Documents/so/disk-editor/src/DiskEditor.App/Views/MainWindow.axaml
 build_property.MvvmToolkitEnableINotifyPropertyChangingSupport = true
 build_property._MvvmToolkitIsUsingWindowsRuntimePack = false
 build_property.CsWinRTComponent = 
@@ -35,19 +35,25 @@ build_property.EnableCodeStyleSeverity =
 [/home/joaopedro/Documents/so/disk-editor/src/DiskEditor.App/App.axaml]
 build_metadata.AdditionalFiles.SourceItemGroup = AvaloniaXaml
 
+[/home/joaopedro/Documents/so/disk-editor/src/DiskEditor.App/Styles/ClassicControls.axaml]
+build_metadata.AdditionalFiles.SourceItemGroup = AvaloniaXaml
+
 [/home/joaopedro/Documents/so/disk-editor/src/DiskEditor.App/Styles/Colors.axaml]
 build_metadata.AdditionalFiles.SourceItemGroup = AvaloniaXaml
 
-[/home/joaopedro/Documents/so/disk-editor/src/DiskEditor.App/Views/Components/HeaderView.axaml]
+[/home/joaopedro/Documents/so/disk-editor/src/DiskEditor.App/Views/Components/DataInspectorPanel.axaml]
 build_metadata.AdditionalFiles.SourceItemGroup = AvaloniaXaml
 
-[/home/joaopedro/Documents/so/disk-editor/src/DiskEditor.App/Views/Components/InspectorView.axaml]
+[/home/joaopedro/Documents/so/disk-editor/src/DiskEditor.App/Views/Components/DiskMapPanel.axaml]
 build_metadata.AdditionalFiles.SourceItemGroup = AvaloniaXaml
 
-[/home/joaopedro/Documents/so/disk-editor/src/DiskEditor.App/Views/Components/MapView.axaml]
+[/home/joaopedro/Documents/so/disk-editor/src/DiskEditor.App/Views/Components/MenuAndToolbarView.axaml]
 build_metadata.AdditionalFiles.SourceItemGroup = AvaloniaXaml
 
 [/home/joaopedro/Documents/so/disk-editor/src/DiskEditor.App/Views/Components/StatusBarView.axaml]
+build_metadata.AdditionalFiles.SourceItemGroup = AvaloniaXaml
+
+[/home/joaopedro/Documents/so/disk-editor/src/DiskEditor.App/Views/Components/WindowTitleBarView.axaml]
 build_metadata.AdditionalFiles.SourceItemGroup = AvaloniaXaml
 
 [/home/joaopedro/Documents/so/disk-editor/src/DiskEditor.App/Views/MainWindow.axaml]

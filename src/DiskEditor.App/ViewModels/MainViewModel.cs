@@ -8,10 +8,10 @@ public sealed partial class MainViewModel : ViewModelBase
 {
     public string DocumentName { get; } = "Nenhum arquivo aberto";
     public string MapDescription { get; } = "Nenhum arquivo aberto.";
-    public string StatusText { get; } = "Nenhum arquivo aberto.";
+    public string StatusText { get; } = "Pronto";
     public string FileSummaryText { get; } = "Nenhum arquivo";
-    public string SectorSummaryText { get; } = "Sem setores";
-    public string ModeText { get; } = "SOMENTE LEITURA";
+    public string SectorSummaryText { get; } = "Setor: —";
+    public string ModeText { get; } = "Somente leitura";
     public string SelectionOffsetText { get; } = "—";
     public string SelectionLbaText { get; } = "—";
     public string SelectedValueText { get; } = "—";

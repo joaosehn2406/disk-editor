@@ -3,23 +3,38 @@
              xmlns:vm="using:DiskEditor.App.ViewModels"
              x:Class="DiskEditor.App.Views.Components.StatusBarView"
              x:DataType="vm:MainViewModel">
-    <Border Background="{StaticResource BrushPanel}"
-            BorderBrush="{StaticResource BrushBorder}"
-            BorderThickness="0,1,0,0" Padding="16,10">
-        <Grid RowDefinitions="Auto,Auto,Auto" RowSpacing="5">
-            <TextBlock Text="DISK EDITOR  /  CONSOLE DE SETORES"
-                       FontFamily="{StaticResource FontMono}" FontSize="12"
-                       Foreground="{StaticResource BrushText}" />
-            <StackPanel Grid.Row="1" Orientation="Horizontal" Spacing="18">
-                <TextBlock Text="{Binding FileSummaryText}"
-                           Foreground="{StaticResource BrushMuted}" />
-                <TextBlock Text="{Binding SectorSummaryText}"
-                           Foreground="{StaticResource BrushMuted}" />
-                <TextBlock Text="{Binding ModeText}"
-                           Foreground="{StaticResource BrushSelection}" />
-            </StackPanel>
-            <TextBlock Grid.Row="2" Text="{Binding StatusText}"
-                       Foreground="{StaticResource BrushMuted}" FontSize="12" />
+    <Border Height="25" Background="{StaticResource BrushControlSurface}"
+            BorderBrush="{StaticResource BrushHighlight}" BorderThickness="0,1,0,0">
+        <Grid ColumnDefinitions="125,*,120,115,125" Margin="2,2">
+            <Border Grid.Column="0" BorderBrush="{StaticResource BrushBorder}" BorderThickness="0,0,1,0">
+                <TextBlock Text="{Binding StatusText}" Margin="5,2" TextTrimming="CharacterEllipsis" />
+            </Border>
+            <Border Grid.Column="1" BorderBrush="{StaticResource BrushBorder}" BorderThickness="0,0,1,0">
+                <Grid ColumnDefinitions="*,Auto" Margin="5,2">
+                    <TextBlock Text="{Binding DocumentName}" TextTrimming="CharacterEllipsis" />
+                    <TextBlock Grid.Column="1" Text="{Binding FileSummaryText}"
+                               IsVisible="{Binding HasDocument}" Margin="8,0,5,0" />
+                </Grid>
+            </Border>
+            <Border Grid.Column="2" BorderBrush="{StaticResource BrushBorder}" BorderThickness="0,0,1,0">
+                <StackPanel Orientation="Horizontal" Margin="5,2" Spacing="4">
+                    <TextBlock Text="Offset:" />
+                    <TextBlock Text="{Binding SelectionOffsetText}" FontFamily="{StaticResource FontMono}" />
+                </StackPanel>
+            </Border>
+            <Border Grid.Column="3" BorderBrush="{StaticResource BrushBorder}" BorderThickness="0,0,1,0">
+                <TextBlock Text="{Binding SectorSummaryText}" Margin="5,2"
+                           TextTrimming="CharacterEllipsis" />
+            </Border>
+            <TextBlock Grid.Column="4" Text="{Binding ModeText}" Margin="5,2"
+                       TextTrimming="CharacterEllipsis" />
+            <Canvas Grid.Column="4" Width="12" Height="12" HorizontalAlignment="Right"
+                    VerticalAlignment="Bottom" IsHitTestVisible="False">
+                <Path Data="M2 11 L11 2 M6 11 L11 6 M10 11 L11 10"
+                      Stroke="{StaticResource BrushHighlight}" StrokeThickness="1" />
+                <Path Data="M1 10 L10 1 M5 10 L10 5 M9 10 L10 9"
+                      Stroke="{StaticResource BrushShadow}" StrokeThickness="1" />
+            </Canvas>
         </Grid>
     </Border>
 </UserControl>
