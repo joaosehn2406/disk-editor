@@ -1,12 +1,12 @@
 cmake_minimum_required(VERSION 3.20)
 project(diskengine C)
 
-if(WIN32)
+if (WIN32)
     add_library(diskengine SHARED parser.c windows.c)
     target_link_libraries(diskengine PRIVATE setupapi)
     set_target_properties(diskengine PROPERTIES C_STANDARD 99)
 
-    if(MSVC)
+    if (MSVC)
         target_compile_options(diskengine PRIVATE /utf-8)
     endif()
 endif()

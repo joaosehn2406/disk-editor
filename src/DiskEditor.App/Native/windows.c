@@ -10,11 +10,14 @@
 
 typedef struct {
     de_partition *items;
-    size_t count, capacity;
+    size_t count;
+    size_t capacity;
     int failed;
 } collection;
 
-static void DE_CALL collect(void *user, const de_partition *p)
+static void DE_CALL collect(
+    void *user,
+    const de_partition *p)
 {
     collection *c = (collection *) user;
 
@@ -32,7 +35,11 @@ static void DE_CALL collect(void *user, const de_partition *p)
     c->items[c->count++] = *p;
 }
 
-static int read_disk(void *ctx, uint64_t offset, void *buffer, size_t size)
+static int read_disk(
+    void *ctx,
+    uint64_t offset,
+    void *buffer,
+    size_t size)
 {
     HANDLE h = (HANDLE) ctx;
     LARGE_INTEGER pos;
@@ -46,29 +53,36 @@ static int read_disk(void *ctx, uint64_t offset, void *buffer, size_t size)
            got == size;
 }
 
-int DE_CALL de_scan(de_disk_fn disk, de_partition_fn partition, void *user)
+int DE_CALL de_scan(
+    de_disk_fn disk,
+    de_partition_fn partition,
+    void *user)
 {
     HDEVINFO set;
     DWORD index;
     int status = 0;
 
-    if (!disk || !partition)
+    if (!disk || !partition) {
         return -1;
+    }
 
     set = SetupDiGetClassDevsW(
         &GUID_DEVINTERFACE_DISK,
         NULL,
         NULL,
         DIGCF_PRESENT | DIGCF_DEVICEINTERFACE);
-    if (set == INVALID_HANDLE_VALUE)
+    if (set == INVALID_HANDLE_VALUE) {
         return (int) GetLastError();
+    }
 
     for (index = 0;; index++) {
         SP_DEVICE_INTERFACE_DATA iface;
         PSP_DEVICE_INTERFACE_DETAIL_DATA_W detail;
-        DWORD needed = 0, got;
+        DWORD needed = 0;
+        DWORD got;
         HANDLE h;
-        char name[128], err[256] = "";
+        char name[128];
+        char err[256] = "";
         uint64_t bytes = 0;
         uint32_t ss = 0;
         collection c = {0};
@@ -83,8 +97,10 @@ int DE_CALL de_scan(de_disk_fn disk, de_partition_fn partition, void *user)
                 &GUID_DEVINTERFACE_DISK,
                 index,
                 &iface)) {
-            if (GetLastError() != ERROR_NO_MORE_ITEMS)
+            if (GetLastError() != ERROR_NO_MORE_ITEMS) {
                 status = (int) GetLastError();
+            }
+
             break;
         }
 
@@ -141,12 +157,13 @@ int DE_CALL de_scan(de_disk_fn disk, de_partition_fn partition, void *user)
                 &number,
                 sizeof number,
                 &got,
-                NULL))
+                NULL)) {
             snprintf(
                 name,
                 sizeof name,
                 "Disco físico %lu",
                 (unsigned long) number.DeviceNumber);
+        }
 
         if (!DeviceIoControl(
                 h,
@@ -157,25 +174,29 @@ int DE_CALL de_scan(de_disk_fn disk, de_partition_fn partition, void *user)
                 sizeof geometry,
                 &got,
                 NULL) ||
-            geometry.DiskSize.QuadPart <= 0)
+            geometry.DiskSize.QuadPart <= 0) {
             snprintf(
                 err,
                 sizeof err,
                 "Erro ao consultar geometria: %lu",
                 (unsigned long) GetLastError());
-        else {
+        } else {
             bytes = (uint64_t) geometry.DiskSize.QuadPart;
             ss = geometry.Geometry.BytesPerSector;
             de_parse(read_disk, h, bytes, ss, collect, &c, err, sizeof err);
-            if (c.failed)
+            if (c.failed) {
                 snprintf(err, sizeof err, "Memória insuficiente");
+            }
         }
 
         CloseHandle(h);
         disk(user, name, bytes, ss, err);
-        if (!err[0])
-            for (i = 0; i < c.count; i++)
+        if (!err[0]) {
+            for (i = 0; i < c.count; i++) {
                 partition(user, &c.items[i]);
+            }
+        }
+
         free(c.items);
     }
 

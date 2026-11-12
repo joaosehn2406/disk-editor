@@ -1,4 +1,4 @@
-using Avalonia.Controls;
+﻿using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Interactivity;
 
@@ -6,7 +6,10 @@ namespace DiskEditor.App.Views.Components;
 
 public partial class WindowTitleBarView : UserControl
 {
-    public WindowTitleBarView() => InitializeComponent();
+    public WindowTitleBarView()
+    {
+        InitializeComponent();
+    }
 
     public void UpdateWindowState(WindowState state)
     {
@@ -15,11 +18,18 @@ public partial class WindowTitleBarView : UserControl
         RestoreGlyph.IsVisible = isMaximized;
     }
 
-    private Window? HostWindow => TopLevel.GetTopLevel(this) as Window;
+    private Window? HostWindow
+    {
+        get => TopLevel.GetTopLevel(this) as Window;
+    }
 
     private void OnTitleBarPointerPressed(object? sender, PointerPressedEventArgs args)
     {
-        if (!args.GetCurrentPoint(this).Properties.IsLeftButtonPressed) return;
+        if (!args.GetCurrentPoint(this).Properties.IsLeftButtonPressed)
+        {
+            return;
+        }
+
         if (args.ClickCount >= 2)
         {
             ToggleMaximize();
@@ -36,16 +46,28 @@ public partial class WindowTitleBarView : UserControl
     private void OnMinimizeClick(object? sender, RoutedEventArgs args)
     {
         if (HostWindow is { } window)
+        {
             window.WindowState = WindowState.Minimized;
+        }
     }
 
-    private void OnMaximizeClick(object? sender, RoutedEventArgs args) => ToggleMaximize();
+    private void OnMaximizeClick(object? sender, RoutedEventArgs args)
+    {
+        ToggleMaximize();
+    }
 
-    private void OnCloseClick(object? sender, RoutedEventArgs args) => HostWindow?.Close();
+    private void OnCloseClick(object? sender, RoutedEventArgs args)
+    {
+        HostWindow?.Close();
+    }
 
     private void ToggleMaximize()
     {
-        if (HostWindow is not { } window) return;
+        if (HostWindow is not { } window)
+        {
+            return;
+        }
+
         window.WindowState = window.WindowState == WindowState.Maximized ? WindowState.Normal : WindowState.Maximized;
     }
 }

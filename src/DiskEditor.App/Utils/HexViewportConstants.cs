@@ -1,4 +1,4 @@
-namespace DiskEditor.App.Utils;
+﻿namespace DiskEditor.App.Utils;
 
 public static class HexViewportConstants
 {
