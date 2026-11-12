@@ -11,7 +11,7 @@
         </Border>
         <Border Grid.Row="1" Background="{StaticResource BrushSecondarySurface}"
                 BorderBrush="{StaticResource BrushHighlight}" BorderThickness="1,1,0,0">
-            <StackPanel Margin="7,7" Spacing="0">
+            <ScrollViewer><StackPanel Margin="7,7" Spacing="0">
                 <Grid ColumnDefinitions="68,*" RowDefinitions="24,24,Auto">
                     <TextBlock Grid.Row="0" Grid.Column="0" Text="Offset:" VerticalAlignment="Center" />
                     <TextBlock Grid.Row="0" Grid.Column="1" Text="{Binding SelectionOffsetText}"
@@ -27,11 +27,11 @@
                 </Grid>
                 <Border BorderBrush="{StaticResource BrushBorder}" BorderThickness="0,1,0,0"
                         Margin="0,10,0,6" />
-                <TextBlock Text="Interpretação" Foreground="{StaticResource BrushHeaderText}"
+                <TextBlock Text="Interpretação (little-endian)" Foreground="{StaticResource BrushHeaderText}"
                            Margin="0,0,0,5" />
-                <TextBlock Text="{Binding MapDescription}" TextWrapping="Wrap"
+                <TextBlock Text="{Binding InterpretationText}" TextWrapping="Wrap"
                            Foreground="{StaticResource BrushMutedText}" />
-            </StackPanel>
+            </StackPanel></ScrollViewer>
         </Border>
     </Grid>
 </UserControl>
