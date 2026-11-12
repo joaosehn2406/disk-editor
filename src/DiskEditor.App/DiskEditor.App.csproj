@@ -8,6 +8,7 @@
 
   <ItemGroup>
     <AvaloniaResource Include="Assets\**" />
+    <None Include="..\..\native\build\Release\diskengine.dll" Link="diskengine.dll" CopyToOutputDirectory="PreserveNewest" Condition="Exists('..\..\native\build\Release\diskengine.dll')" />
   </ItemGroup>
 
   <ItemGroup>
