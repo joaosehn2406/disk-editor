@@ -1,6 +1,10 @@
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
+using System;
+using System.Threading.Tasks;
+using DiskEditor.App.Services;
+using DiskEditor.App.ViewModels;
 
 namespace DiskEditor.App.Views;
 
@@ -16,13 +20,32 @@ public partial class MainWindow : Window
     public MainWindow()
     {
         InitializeComponent();
-        SizeChanged += (_, _) => UpdateResponsiveLayout();
+        Opened += async (_, _) => await RequestDiskScanAsync();
         PropertyChanged += (_, args) =>
         {
             if (args.Property == WindowStateProperty)
                 WindowTitleBar.UpdateWindowState(WindowState);
         };
-        UpdateResponsiveLayout();
+    }
+
+    private async Task RequestDiskScanAsync()
+    {
+        if (DataContext is not MainViewModel vm) return;
+        var prompt = new Window { Title = "Detectar discos", Width = 440, Height = 180,
+            WindowStartupLocation = WindowStartupLocation.CenterOwner, CanResize = false };
+        var yes = new Button { Content = "Permitir", MinWidth = 90 };
+        var no = new Button { Content = "Não permitir", MinWidth = 90 };
+        var buttons = new StackPanel { Orientation = Avalonia.Layout.Orientation.Horizontal, Spacing = 8,
+            HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Right, Children = { no, yes } };
+        prompt.Content = new StackPanel { Margin = new Thickness(16), Spacing = 16, Children = {
+            new TextBlock { Text = "Permitir a detecção de discos físicos? O aplicativo lerá apenas os setores necessários para identificar as partições.", TextWrapping = Avalonia.Media.TextWrapping.Wrap }, buttons } };
+        yes.Click += (_, _) => prompt.Close(true);
+        no.Click += (_, _) => prompt.Close(false);
+        if (!await prompt.ShowDialog<bool>(this)) { vm.MapDescription = "Detecção de discos não autorizada."; return; }
+        vm.MapDescription = "Detectando discos…";
+        vm.StatusText = "Detectando discos…";
+        try { var result = await Task.Run(DiskScanner.Scan); DiskPanel.ShowDisks(result); vm.MapDescription = result.Error.Length > 0 ? result.Error : result.Disks.Count == 0 ? "Nenhum disco encontrado." : ""; vm.StatusText = "Detecção concluída"; }
+        catch (Exception ex) { vm.MapDescription = $"Falha na detecção: {ex.Message}"; vm.StatusText = "Falha na detecção"; }
     }
 
     private void OnWindowFramePointerPressed(object? sender, PointerPressedEventArgs args)
@@ -78,11 +101,4 @@ public partial class MainWindow : Window
         };
     }
 
-    private void UpdateResponsiveLayout()
-    {
-        // Keep all 16 HEX columns and ASCII visible when the window becomes narrow.
-        bool hideInspector = Bounds.Width is > 0 and < 1150;
-        InspectorPanel.IsVisible = !hideInspector;
-        BodyGrid.ColumnDefinitions[2].Width = hideInspector ? new GridLength(0) : new GridLength(224);
-    }
 }

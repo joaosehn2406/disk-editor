@@ -25,9 +25,14 @@
         <Grid RowDefinitions="29,Auto,*,Auto">
             <components:WindowTitleBarView x:Name="WindowTitleBar" Grid.Row="0" />
             <components:MenuAndToolbarView Grid.Row="1" />
-            <Grid x:Name="BodyGrid" Grid.Row="2" ColumnDefinitions="194,*,224">
-            <components:DiskMapPanel Grid.Column="0" />
-            <Border Grid.Column="1" Background="{StaticResource BrushWorkspace}"
+            <Grid x:Name="BodyGrid" Grid.Row="2" ColumnDefinitions="250,5,*">
+            <Grid Grid.Column="0" RowDefinitions="*,5,*">
+                <components:DiskMapPanel x:Name="DiskPanel" Grid.Row="0" />
+                <GridSplitter Grid.Row="1" HorizontalAlignment="Stretch" />
+                <components:DataInspectorPanel x:Name="InspectorPanel" Grid.Row="2" />
+            </Grid>
+            <GridSplitter Grid.Column="1" VerticalAlignment="Stretch" />
+            <Border Grid.Column="2" Background="{StaticResource BrushWorkspace}"
                     BorderBrush="{StaticResource BrushBorder}" BorderThickness="1,0,1,0" ClipToBounds="True">
                 <controls:HexViewport DocumentLength="{Binding DocumentLength}"
                                       HasDocument="{Binding HasDocument}"
@@ -45,7 +50,6 @@
                                       PendingBrush="{StaticResource BrushPending}"
                                       GridLineBrush="{StaticResource BrushBorder}" />
             </Border>
-            <components:DataInspectorPanel x:Name="InspectorPanel" Grid.Column="2" />
             </Grid>
             <components:StatusBarView Grid.Row="3" />
         </Grid>

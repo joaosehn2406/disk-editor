@@ -11,9 +11,10 @@
         </Border>
         <Border Grid.Row="1" Background="{StaticResource BrushWorkspace}"
                 BorderBrush="{StaticResource BrushHighlight}" BorderThickness="1,1,0,0">
-            <TextBlock Text="{Binding MapDescription}" Margin="10,8"
-                       TextWrapping="Wrap" VerticalAlignment="Top"
-                       Foreground="{StaticResource BrushMutedText}" />
+            <Grid RowDefinitions="Auto,*">
+                <TextBlock Text="{Binding MapDescription}" Margin="6" TextWrapping="Wrap" />
+                <TreeView x:Name="DiskTree" Grid.Row="1" />
+            </Grid>
         </Border>
     </Grid>
 </UserControl>
