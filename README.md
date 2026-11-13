@@ -31,18 +31,16 @@ A organização do projeto separa a apresentação visual, o estado da interface
 
 ### Detecção de discos (Windows x64)
 
-A detecção é exclusivamente de leitura e começa somente após o consentimento na janela inicial. A enumeração usa interfaces de dispositivos do Windows; a capacidade e o tamanho do setor são consultados no dispositivo e as tabelas MBR, EBR e GPT são interpretadas pela DLL, sem consultar tabelas de partições já interpretadas pelo sistema. A área hexadecimal ainda não abre discos. Uma tabela ausente resulta em um disco sem partições; erros de acesso e tabelas inválidas são mostrados no painel. O parser valida os CRCs do cabeçalho e da tabela GPT primários, mas não recupera dados do GPT de reserva. Discos híbridos são tratados como GPT. Acesso a alguns dispositivos pode exigir executar o aplicativo como administrador; dispositivos desconectados ou protegidos podem falhar individualmente.
+A detecção é exclusivamente de leitura e começa somente após o consentimento na janela inicial. A enumeração usa interfaces de dispositivos do Windows; a capacidade e o tamanho do setor são consultados no dispositivo e as tabelas MBR, EBR e GPT são interpretadas pela DLL, sem consultar tabelas de partições já interpretadas pelo sistema. A área hexadecimal abre discos físicos em somente leitura: dê duplo clique no disco no mapa ou em uma partição para ir ao seu setor inicial. Os offsets e LBAs são absolutos em relação ao início do disco. Uma tabela ausente resulta em um disco sem partições; erros de acesso e tabelas inválidas são mostrados no painel. O parser valida os CRCs do cabeçalho e da tabela GPT primários, mas não recupera dados do GPT de reserva. Discos híbridos são tratados como GPT. Acesso a alguns dispositivos pode exigir executar o aplicativo como administrador; dispositivos desconectados ou protegidos podem falhar individualmente.
 
-Instale o SDK do .NET 10, CMake e Visual Studio Build Tools com ferramentas C++ para Windows x64. Na raiz, compile a DLL antes de compilar a interface:
+Instale o SDK do .NET 10, CMake e Visual Studio Build Tools com ferramentas C++ para Windows x64. Na raiz, compile e execute a interface. O build compila automaticamente a DLL nativa para Windows x64:
 
 ```powershell
-cmake -S native -B native/build -A x64
-cmake --build native/build --config Release
 dotnet build DiskEditor.sln
 dotnet run --project src/DiskEditor.App
 ```
 
-O projeto copia `native/build/Release/diskengine.dll` para a saída quando ela existe. Recompile a DLL após alterar código nativo. Sem ela, a aplicação permanece aberta e apresenta erro se a detecção for autorizada.
+O build usa os fontes de `src/DiskEditor.App/Native`, gera `native/build/<Configuration>/diskengine.dll` e copia a DLL para as pastas de execução e publicação. Alterações no código nativo são recompiladas automaticamente. CMake e Visual Studio Build Tools com ferramentas C++ x64 precisam estar instalados. Após instalar, reabra o terminal ou o Rider para atualizar o PATH.
 
 Abra `DiskEditor.sln` no Rider. Para iniciar pelo terminal, execute na raiz do projeto:
 
@@ -57,3 +55,7 @@ dotnet build DiskEditor.sln
 ```
 
 É necessário ter o SDK do .NET 10 instalado. O projeto restaura as dependências do Avalonia e do CommunityToolkit.Mvvm durante a compilação.
+
+### Navegar pelos setores
+
+Após autorizar a detecção, dê duplo clique em um disco ou partição no mapa. Use o campo LBA e o botão Ir para abrir um setor; os botões Setor anterior/seguinte navegam um setor por vez. Offset e LBA aceitam decimal ou hexadecimal com prefixo 0x. O tamanho lógico do setor é consultado no dispositivo, e os endereços são limitados à capacidade do disco. A seleção de uma partição mantém os endereços absolutos do disco. A abertura de arquivos continua disponível. Todas as leituras de disco usam acesso somente leitura; edição e gravação permanecem desabilitadas. Se o Windows negar acesso, execute o aplicativo como administrador.
