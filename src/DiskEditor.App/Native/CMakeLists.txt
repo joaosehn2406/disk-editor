@@ -7,6 +7,7 @@ if (WIN32)
     set_target_properties(diskengine PROPERTIES C_STANDARD 99)
 
     if (MSVC)
+        set_property(TARGET diskengine PROPERTY MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>")
         target_compile_options(diskengine PRIVATE /utf-8)
     endif()
 endif()
