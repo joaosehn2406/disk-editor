@@ -3,14 +3,17 @@ using System.Buffers.Binary;
 using System.Collections.Generic;
 using System.IO;
 using System.Text;
+using System.Globalization;
+using DiskEditor.App.Services;
 using CommunityToolkit.Mvvm.ComponentModel;
 
 namespace DiskEditor.App.ViewModels;
 
-/// <summary>Presentation state for the editor shell. File data will be supplied by the application layer.</summary>
+/// <summary>Read-only file and disk navigation state.</summary>
 public sealed partial class MainViewModel : ViewModelBase
 {
     private FileStream? _file;
+    private ReadOnlyDisk? _disk;
 
     [ObservableProperty]
     public partial string DocumentName { get; set; } = "Nenhum arquivo aberto";
@@ -71,7 +74,76 @@ public sealed partial class MainViewModel : ViewModelBase
         get; set;
     }
 
-    public int LogicalSectorSize { get; } = 512;
+    [ObservableProperty]
+    public partial int LogicalSectorSize { get; set; } = 512;
+
+    [ObservableProperty]
+    public partial string LbaInput { get; set; } = "0";
+
+    [ObservableProperty]
+    public partial string OffsetInput { get; set; } = "0x0";
+
+    public void GoToInput(bool lba)
+    {
+        string input = (lba ? LbaInput : OffsetInput).Trim();
+        bool hex = input.StartsWith("0x", StringComparison.OrdinalIgnoreCase);
+        if (hex) input = input[2..];
+        if (!long.TryParse(input, hex ? NumberStyles.AllowHexSpecifier : NumberStyles.None,
+                CultureInfo.InvariantCulture, out long value) || value < 0 || !HasDocument || DocumentLength == 0 ||
+            (lba ? value > (DocumentLength - 1) / LogicalSectorSize : value >= DocumentLength))
+        {
+            StatusText = "Endereço inválido ou fora dos limites.";
+            return;
+        }
+        NavigateTo(lba ? value * LogicalSectorSize : value);
+    }
+
+    public void MoveSector(int direction)
+    {
+        if (!HasDocument || DocumentLength == 0) return;
+        long lba = Math.Clamp(SelectedOffset / LogicalSectorSize + direction, 0,
+            (DocumentLength - 1) / LogicalSectorSize);
+        NavigateTo(lba * LogicalSectorSize);
+    }
+
+    private void NavigateTo(long offset)
+    {
+        ViewportStartOffset = offset / 16 * 16;
+        SelectedOffset = offset;
+        UpdateInspector();
+    }
+
+    internal void OpenDisk(DiskInfo disk, ulong lba = 0)
+    {
+        const string prefix = "Disco físico ";
+        if (!disk.Name.StartsWith(prefix, StringComparison.Ordinal) ||
+            !uint.TryParse(disk.Name[prefix.Length..], out uint number) ||
+            disk.Bytes > long.MaxValue || disk.Sector == 0 || disk.Sector > 65536 ||
+            lba >= disk.Bytes / disk.Sector)
+            throw new IOException("Não foi possível identificar o disco ou o setor solicitado.");
+        var source = new ReadOnlyDisk(@"\\.\PhysicalDrive" + number, (long)disk.Bytes, (int)disk.Sector);
+        try { source.Read((long)lba * source.SectorSize, source.SectorSize); }
+        catch { source.Dispose(); throw; }
+        CloseDocument();
+        _disk = source;
+        LogicalSectorSize = source.SectorSize;
+        DocumentName = $"{disk.Name} — somente leitura";
+        DocumentLength = source.Length;
+        HasDocument = true;
+        NavigateTo((long)lba * source.SectorSize);
+        LoadPage();
+        OnPropertyChanged(nameof(FileSummaryText));
+    }
+
+    public void CloseDocument()
+    {
+        _file?.Dispose();
+        _disk?.Dispose();
+        _file = null;
+        _disk = null;
+        HasDocument = false;
+        VisibleBytes = [];
+    }
 
     public int PendingChangeCount { get; } = 0;
 
@@ -83,8 +155,9 @@ public sealed partial class MainViewModel : ViewModelBase
     public void OpenFile(string path)
     {
         var file = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite);
-        _file?.Dispose();
+        CloseDocument();
         _file = file;
+        LogicalSectorSize = 512;
         DocumentName = path;
         DocumentLength = file.Length;
         HasDocument = true;
@@ -103,9 +176,11 @@ public sealed partial class MainViewModel : ViewModelBase
         OnPropertyChanged(nameof(SelectionOffsetText));
         OnPropertyChanged(nameof(SelectionLbaText));
         OnPropertyChanged(nameof(SectorSummaryText));
+        LbaInput = (SelectedOffset / LogicalSectorSize).ToString(CultureInfo.InvariantCulture);
+        OffsetInput = $"0x{SelectedOffset:X}";
         SelectedValueText = "—";
         InterpretationText = "—";
-        if (_file is null || !HasDocument || SelectedOffset < 0 || SelectedOffset >= DocumentLength)
+        if ((_file is null && _disk is null) || !HasDocument || SelectedOffset < 0 || SelectedOffset >= DocumentLength)
         {
             return;
         }
@@ -114,7 +189,13 @@ public sealed partial class MainViewModel : ViewModelBase
         {
             Span<byte> buffer = stackalloc byte[8];
             int count = 0;
-            while (count < buffer.Length)
+            if (_disk is not null)
+            {
+                var bytes = _disk.Read(SelectedOffset, 8);
+                bytes.CopyTo(buffer);
+                count = bytes.Length;
+            }
+            while (_file is not null && count < buffer.Length)
             {
                 int read = RandomAccess.Read(_file.SafeFileHandle, buffer[count..], SelectedOffset + count);
                 if (read == 0)
@@ -165,14 +246,20 @@ public sealed partial class MainViewModel : ViewModelBase
 
     private void LoadPage()
     {
-        if (_file is null)
+        if (_file is null && _disk is null)
         {
             return;
         }
 
         try
         {
-            _file.Position = ViewportStartOffset;
+            if (_disk is not null)
+            {
+                VisibleBytes = _disk.Read(ViewportStartOffset, 65536);
+                StatusText = "Disco aberto em somente leitura";
+                return;
+            }
+            _file!.Position = ViewportStartOffset;
             var bytes = new byte[(int)Math.Min(65536, DocumentLength - ViewportStartOffset)];
             int read = _file.ReadAtLeast(bytes, bytes.Length, false);
             VisibleBytes = bytes.AsSpan(0, read).ToArray();

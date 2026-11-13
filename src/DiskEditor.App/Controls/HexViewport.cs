@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Globalization;
 using Avalonia;
@@ -138,6 +138,7 @@ public sealed class HexViewport : Control
 
     private readonly FontFamily _fontFamily = new("avares://DiskEditor.App/Assets/Fonts#Liberation Mono");
     private double _characterWidth = 8;
+    private int OffsetColumnWidth => DocumentLength > uint.MaxValue ? 18 : 10;
 
     static HexViewport()
     {
@@ -168,7 +169,7 @@ public sealed class HexViewport : Control
     {
         base.Render(context);
         _characterWidth = CreateText("0", TextBrush).Width;
-        double hexStartX = HexViewportConstants.LeftPadding + 10 * _characterWidth;
+        double hexStartX = HexViewportConstants.LeftPadding + OffsetColumnWidth * _characterWidth;
         double asciiStartX = hexStartX + HexViewportConstants.AsciiStartInCharacters * _characterWidth;
         context.DrawRectangle(HeaderBrush, null, new Rect(0, 0, Bounds.Width, HexViewportConstants.HeaderHeight));
         context.DrawText(CreateText("Offset", HeaderTextBrush), new Point(HexViewportConstants.LeftPadding, HexViewportConstants.TopPadding));
@@ -190,7 +191,7 @@ public sealed class HexViewport : Control
 
         if (!HasDocument || DocumentLength == 0)
         {
-            string message = HasDocument ? "Arquivo vazio" : "Nenhum arquivo aberto";
+            string message = HasDocument ? "Arquivo vazio" : "Abra um disco com duplo clique no mapa";
             context.DrawText(CreateText(message, MutedBrush), new Point(hexStartX + 4, FirstRowTop + 4));
             return;
         }
@@ -204,7 +205,7 @@ public sealed class HexViewport : Control
             }
 
             double rowY = FirstRowTop + rowIndex * HexViewportConstants.RowHeight;
-            context.DrawText(CreateText(rowStartOffset.ToString("X8"), MutedBrush), new Point(HexViewportConstants.LeftPadding, rowY));
+            context.DrawText(CreateText(rowStartOffset.ToString(DocumentLength > uint.MaxValue ? "X16" : "X8"), MutedBrush), new Point(HexViewportConstants.LeftPadding, rowY));
             for (int columnIndex = 0; columnIndex < HexViewportConstants.BytesPerRow; columnIndex++)
             {
                 long byteOffset = rowStartOffset + columnIndex;
@@ -258,7 +259,7 @@ public sealed class HexViewport : Control
             return;
         }
 
-        double hexStartX = HexViewportConstants.LeftPadding + 10 * _characterWidth;
+        double hexStartX = HexViewportConstants.LeftPadding + OffsetColumnWidth * _characterWidth;
         double asciiStartX = hexStartX + HexViewportConstants.AsciiStartInCharacters * _characterWidth;
         int columnIndex;
         if (pointer.X >= asciiStartX && pointer.X < asciiStartX + HexViewportConstants.BytesPerRow * _characterWidth)

@@ -3,7 +3,7 @@
              xmlns:vm="using:DiskEditor.App.ViewModels"
              x:Class="DiskEditor.App.Views.Components.MenuAndToolbarView"
              x:DataType="vm:MainViewModel">
-    <Grid RowDefinitions="24,34" Background="{StaticResource BrushControlSurface}">
+    <Grid RowDefinitions="24,34,34" Background="{StaticResource BrushControlSurface}">
         <Menu Grid.Row="0" Margin="2,0" VerticalAlignment="Stretch">
             <MenuItem Header="_Arquivo">
                 <MenuItem Header="_Abrir..." Click="OnOpen" />
@@ -20,8 +20,8 @@
                 <MenuItem Header="Inspetor de dados" IsEnabled="False" />
             </MenuItem>
             <MenuItem Header="_Navegar">
-                <MenuItem Header="Ir para _offset..." IsEnabled="False" />
-                <MenuItem Header="Ir para _setor..." IsEnabled="False" />
+                <MenuItem Header="Ir para _offset" Click="OnGoOffset" IsEnabled="{Binding HasDocument}" />
+                <MenuItem Header="Ir para _setor" Click="OnGoLba" IsEnabled="{Binding HasDocument}" />
             </MenuItem>
             <MenuItem Header="_Ferramentas">
                 <MenuItem Header="Opções..." IsEnabled="False" />
@@ -70,9 +70,9 @@
                 </Button>
                 <Border Width="2" Height="24" Margin="4,0" BorderBrush="{StaticResource BrushShadow}"
                         BorderThickness="1,0,0,0" Background="{StaticResource BrushHighlight}" />
-                <TextBlock Text="Offset:" VerticalAlignment="Center" Margin="2,0,0,0" />
-                <TextBox Width="86" IsEnabled="False" FontFamily="{StaticResource FontMono}" />
-                <Button IsEnabled="False">
+                </StackPanel></Border><Border Grid.Row="2" BorderBrush="{StaticResource BrushShadow}" BorderThickness="0,0,0,1"><StackPanel Orientation="Horizontal" Margin="5,3" Spacing="4"><TextBlock Text="Offset:" VerticalAlignment="Center" Margin="2,0,0,0" />
+                <TextBox Width="110" Text="{Binding OffsetInput, Mode=TwoWay}" IsEnabled="{Binding HasDocument}" FontFamily="{StaticResource FontMono}" />
+                <Button Click="OnGoOffset" IsEnabled="{Binding HasDocument}">
                     <StackPanel Orientation="Horizontal" Spacing="4">
                         <Image Source="/Assets/go-arrow.png" Width="16" Height="16" />
                         <TextBlock Text="Ir" />
@@ -81,14 +81,14 @@
                 <Border Width="2" Height="24" Margin="4,0" BorderBrush="{StaticResource BrushShadow}"
                         BorderThickness="1,0,0,0" Background="{StaticResource BrushHighlight}" />
                 <TextBlock Text="LBA:" VerticalAlignment="Center" Margin="2,0,0,0" />
-                <TextBox Width="64" IsEnabled="False" FontFamily="{StaticResource FontMono}" />
-                <Button IsEnabled="False">
+                <TextBox Width="110" Text="{Binding LbaInput, Mode=TwoWay}" IsEnabled="{Binding HasDocument}" FontFamily="{StaticResource FontMono}" />
+                <Button Click="OnGoLba" IsEnabled="{Binding HasDocument}">
                     <StackPanel Orientation="Horizontal" Spacing="4">
                         <Image Source="/Assets/go-arrow.png" Width="16" Height="16" />
                         <TextBlock Text="Ir" />
                     </StackPanel>
                 </Button>
-            </StackPanel>
+            <Button Content="◀ Setor" Click="OnPreviousSector" IsEnabled="{Binding HasDocument}" /><Button Content="Setor ▶" Click="OnNextSector" IsEnabled="{Binding HasDocument}" /></StackPanel>
         </Border>
     </Grid>
 </UserControl>

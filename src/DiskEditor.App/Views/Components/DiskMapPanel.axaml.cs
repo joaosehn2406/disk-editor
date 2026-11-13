@@ -25,6 +25,7 @@ public partial class DiskMapPanel : UserControl
             };
 
             DiskTree.Items.Add(diskNode);
+            BindDisk(diskNode, disk, 0);
             if (!string.IsNullOrEmpty(disk.Error))
             {
                 diskNode.Items.Add(new TreeViewItem
@@ -53,7 +54,9 @@ public partial class DiskMapPanel : UserControl
                         ? $"Partição {i} (volume sem letra)"
                         : $"Partição {i} ({root.TrimEnd('\\')})";
 
-                    diskNode.Items.Add(CreateDirectory(label, root));
+                    var partitionNode = CreateDirectory(label + $" — LBA {part.Start}", root);
+                    BindDisk(partitionNode, disk, part.Start);
+                    diskNode.Items.Add(partitionNode);
                 }
                 else
                 {
@@ -63,13 +66,32 @@ public partial class DiskMapPanel : UserControl
                             ? "Partição do sistema EFI — sem letra de unidade"
                             : $"Sem letra de unidade ({part.Type}, LBA {part.Start})";
 
-                    diskNode.Items.Add(new TreeViewItem
+                    var partitionNode = new TreeViewItem
                     {
                         Header = $"Partição {i} — {description}"
-                    });
+                    };
+                    BindDisk(partitionNode, disk, part.Start);
+                    diskNode.Items.Add(partitionNode);
                 }
             }
         }
+    }
+
+    private void BindDisk(TreeViewItem node, DiskInfo disk, ulong lba)
+    {
+        ToolTip.SetTip(node, "Duplo clique para abrir os setores em somente leitura");
+        node.DoubleTapped += (_, e) =>
+        {
+            // Ignore events bubbled from a nested partition, directory or file.
+            if (e.Handled || !node.IsSelected || DataContext is not MainViewModel vm) return;
+            e.Handled = true;
+            try { vm.OpenDisk(disk, lba); }
+            catch (UnauthorizedAccessException)
+            {
+                vm.StatusText = "Acesso negado ao disco. Execute o aplicativo como administrador para ler os setores.";
+            }
+            catch (Exception ex) { vm.StatusText = "Erro ao abrir disco: " + ex.Message; }
+        };
     }
 
     private TreeViewItem CreateDirectory(string label, string path)

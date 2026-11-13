@@ -20,6 +20,7 @@ public partial class MainWindow : Window
     public MainWindow()
     {
         InitializeComponent();
+        Closed += (_, _) => (DataContext as MainViewModel)?.CloseDocument();
         Opened += async (_, _) => await RequestDiskScanAsync();
         PropertyChanged += (_, args) =>
         {
@@ -72,7 +73,7 @@ public partial class MainWindow : Window
             {
                 new TextBlock
                 {
-                    Text = "Permitir a detecção de discos físicos? O aplicativo lerá apenas os setores necessários para identificar as partições.",
+                    Text = "Permitir a detecção e leitura de discos físicos? Você poderá abrir discos e navegar pelos setores em somente leitura.",
                     TextWrapping = Avalonia.Media.TextWrapping.Wrap
                 },
                 buttons
