@@ -14,12 +14,27 @@ public sealed partial class MainViewModel : ViewModelBase
 {
     private FileStream? _file;
     private PhysicalDisk? _disk;
+    private bool _fileElevated;
+    private FileLocator? _fileLocator;
+    private DiskLocation? _diskLocation;
+    private string? _filePath;
+
+    [ObservableProperty]
+    public partial string DiskLocationText { get; set; } = string.Empty;
+
+    public bool HasDiskLocationInfo => _file is not null && _fileLocator is not null;
+
+    public bool CanGoToDisk => _diskLocation is not null;
+
+    public string OffsetLabel => _file is not null ? "No arquivo:" : "Offset:";
+
+    internal DiskLocation? CurrentDiskLocation => _diskLocation;
 
     [ObservableProperty]
     public partial string DocumentName { get; set; } = "Nenhum arquivo aberto";
 
     [ObservableProperty]
-    public partial string MapDescription { get; set; } = "Aguardando o disco da VM…";
+    public partial string MapDescription { get; set; } = "Use Ferramentas → Detectar discos físicos.";
 
     [ObservableProperty]
     public partial string StatusText { get; set; } = "Pronto";
@@ -32,10 +47,9 @@ public sealed partial class MainViewModel : ViewModelBase
         ? $"Setor: {SelectedOffset / LogicalSectorSize}"
         : "Setor: —";
 
-    public string ModeText => _virtualDisk is { } disk
-        ? (disk.IsConnected ? "VM · leitura e gravação" : "VM · desconectada")
-        : _disk is { } device ? (device.CanWrite ? "Físico · gravável" : "Físico · somente leitura")
-        : _guestFile is not null ? "Arquivo da VM · somente leitura" : "Somente leitura";
+    public string ModeText => _disk is { } device ? (device.CanWrite ? (device.IsElevated ? "Físico · gravável (root)" : "Físico · gravável") : "Físico · somente leitura")
+        : _file is { } file ? (file.CanWrite ? (_fileElevated ? "Arquivo · gravável (root)" : "Arquivo · gravável") : "Arquivo · somente leitura")
+        : "Somente leitura";
 
     public string? PhysicalWriteOpenError => _disk?.WriteOpenError;
 
@@ -120,15 +134,63 @@ public sealed partial class MainViewModel : ViewModelBase
         else SelectedOffset = offset;
     }
 
-    internal void OpenDisk(DiskInfo disk, ulong lba = 0)
+    public bool IsRootActive => ElevatedAccess.IsActive;
+
+    public void RefreshElevation()
     {
-        const string prefix = "Disco físico ";
-        if (!disk.Name.StartsWith(prefix, StringComparison.Ordinal) ||
-            !uint.TryParse(disk.Name[prefix.Length..], out uint number) ||
+        OnPropertyChanged(nameof(IsRootActive));
+        UpdateDiskLocation();
+    }
+
+    private void RefreshFileLocator()
+    {
+        _fileLocator = _file is not null && _filePath is not null
+            ? FileLocator.TryCreate(_file.SafeFileHandle, _filePath)
+            : null;
+        OnPropertyChanged(nameof(HasDiskLocationInfo));
+    }
+
+    private void UpdateDiskLocation()
+    {
+        _diskLocation = null;
+        if (_file is null || _fileLocator is null || !HasDocument || DocumentLength == 0)
+        {
+            DiskLocationText = string.Empty;
+        }
+        else
+        {
+            var location = _fileLocator.Locate(SelectedOffset, out string message);
+            _diskLocation = location;
+            DiskLocationText = location is null
+                ? $"{_fileLocator.FileSystem} · {message}"
+                : $"Disco: {location.Disk}\n" +
+                  $"Offset: 0x{location.DiskOffset:X}\n" +
+                  $"LBA: {location.Lba} · byte {location.DiskOffset % location.SectorSize}\n" +
+                  $"Partição: {location.Device} ({_fileLocator.FileSystem}) +0x{location.DeviceOffset:X}\n" +
+                  $"Extent {location.ExtentIndex} de {location.ExtentCount}" +
+                  (location.Warning is null ? string.Empty : "\n⚠ " + location.Warning);
+        }
+        OnPropertyChanged(nameof(CanGoToDisk));
+        OnPropertyChanged(nameof(HasDiskLocationInfo));
+    }
+
+    internal void OpenDiskAt(DiskLocation location, bool allowReadOnly)
+    {
+        var disk = new DiskInfo(location.Disk, (ulong)location.DiskBytes, (uint)location.SectorSize, string.Empty, []);
+        string origin = DocumentName;
+        long fileOffset = SelectedOffset;
+        OpenDisk(disk, (ulong)location.Lba, allowReadOnly);
+        NavigateTo(location.DiskOffset);
+        StatusText = $"{origin} @ 0x{fileOffset:X} → {location.Disk} LBA {location.Lba}, byte {location.DiskOffset % location.SectorSize}";
+    }
+
+    internal void OpenDisk(DiskInfo disk, ulong lba = 0, bool allowReadOnly = false)
+    {
+        if (ResolveDevicePath(disk.Name) is not { } path ||
             disk.Bytes > long.MaxValue || disk.Sector == 0 || disk.Sector > 65536 ||
             lba >= disk.Bytes / disk.Sector)
             throw new IOException("Não foi possível identificar o disco ou o setor solicitado.");
-        var source = new PhysicalDisk(@"\\.\PhysicalDrive" + number, (long)disk.Bytes, (int)disk.Sector);
+        var source = new PhysicalDisk(path, (long)disk.Bytes, (int)disk.Sector, allowReadOnly);
         try { source.Read((long)lba * source.SectorSize, source.SectorSize); }
         catch { source.Dispose(); throw; }
         CloseDocument();
@@ -142,24 +204,40 @@ public sealed partial class MainViewModel : ViewModelBase
         OnPropertyChanged(nameof(FileSummaryText));
         OnPropertyChanged(nameof(PhysicalWriteOpenError));
         OnPropertyChanged(nameof(HasPhysicalWriteOpenError));
-        RefreshVmActions();
+        RefreshActions();
+    }
+
+    private static string? ResolveDevicePath(string name)
+    {
+        if (OperatingSystem.IsLinux())
+            return name.StartsWith("/dev/", StringComparison.Ordinal) ? name : null;
+        const string prefix = "Disco físico ";
+        return name.StartsWith(prefix, StringComparison.Ordinal) &&
+               uint.TryParse(name[prefix.Length..], out uint number)
+            ? @"\\.\PhysicalDrive" + number
+            : null;
     }
 
     public void CloseDocument()
     {
-        _guestOpenRequest++;
-        CloseVirtualDocument();
         _file?.Dispose();
         _disk?.Dispose();
         _file = null;
         _disk = null;
+        _filePath = null;
+        _fileLocator = null;
+        _diskLocation = null;
+        DiskLocationText = string.Empty;
+        OnPropertyChanged(nameof(HasDiskLocationInfo));
+        OnPropertyChanged(nameof(CanGoToDisk));
+        OnPropertyChanged(nameof(OffsetLabel));
         HasDocument = false;
         VisibleBytes = [];
         _modifiedOffsets = new HashSet<long>();
         OnPropertyChanged(nameof(ModifiedOffsets));
         OnPropertyChanged(nameof(PhysicalWriteOpenError));
         OnPropertyChanged(nameof(HasPhysicalWriteOpenError));
-        RefreshVmActions();
+        RefreshActions();
     }
 
     public int PendingChangeCount { get; } = 0;
@@ -169,11 +247,40 @@ public sealed partial class MainViewModel : ViewModelBase
     [ObservableProperty]
     public partial byte[] VisibleBytes { get; set; } = [];
 
-    public void OpenFile(string path)
+    public void OpenFile(string path, bool allowReadOnly = false)
     {
-        var file = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite);
+        FileStream file;
+        string? writeError = null;
+        bool elevated = false;
+        try
+        {
+            file = new FileStream(path, FileMode.Open, FileAccess.ReadWrite, FileShare.ReadWrite);
+        }
+        catch (Exception ex) when (ex is UnauthorizedAccessException or IOException)
+        {
+            if (ElevatedAccess.IsDenied(ex) && ElevatedAccess.IsActive)
+            {
+                var handle = ElevatedAccess.Open(path, out bool writable);
+                file = new FileStream(handle, writable ? FileAccess.ReadWrite : FileAccess.Read);
+                elevated = true;
+                if (!writable) writeError = "nem o root conseguiu abrir para gravação.";
+            }
+            else if (ElevatedAccess.IsSupported && ElevatedAccess.IsDenied(ex) && !allowReadOnly)
+            {
+                throw new ElevationRequiredException(path, ex);
+            }
+            else
+            {
+                writeError = ex.Message;
+                file = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite);
+            }
+        }
         CloseDocument();
+        _fileElevated = elevated;
+        _filePath = path;
         _file = file;
+        RefreshFileLocator();
+        OnPropertyChanged(nameof(OffsetLabel));
         LogicalSectorSize = 512;
         DocumentName = path;
         DocumentLength = file.Length;
@@ -183,6 +290,10 @@ public sealed partial class MainViewModel : ViewModelBase
         LoadPage();
         UpdateInspector();
         OnPropertyChanged(nameof(FileSummaryText));
+        RefreshActions();
+        StatusText = writeError is null
+            ? (elevated ? "Arquivo aberto para leitura e gravação como root." : "Arquivo aberto para leitura e gravação.")
+            : "Arquivo aberto em somente leitura: " + writeError;
     }
 
     partial void OnViewportStartOffsetChanged(long value) => LoadPage();
@@ -195,13 +306,9 @@ public sealed partial class MainViewModel : ViewModelBase
         OnPropertyChanged(nameof(SectorSummaryText));
         LbaInput = (SelectedOffset / LogicalSectorSize).ToString(CultureInfo.InvariantCulture);
         OffsetInput = $"0x{SelectedOffset:X}";
+        UpdateDiskLocation();
         SelectedValueText = "—";
         InterpretationText = "—";
-        if (_virtualDisk is not null || _guestFile is not null)
-        {
-            RequestVmInspector();
-            return;
-        }
         if ((_file is null && _disk is null) || !HasDocument || SelectedOffset < 0 || SelectedOffset >= DocumentLength)
         {
             return;
@@ -268,11 +375,6 @@ public sealed partial class MainViewModel : ViewModelBase
 
     private void LoadPage()
     {
-        if (_virtualDisk is not null || _guestFile is not null)
-        {
-            RequestVmPage();
-            return;
-        }
         if (_file is null && _disk is null)
         {
             return;
@@ -286,11 +388,8 @@ public sealed partial class MainViewModel : ViewModelBase
                 StatusText = "Disco físico aberto";
                 return;
             }
-            _file!.Position = ViewportStartOffset;
-            var bytes = new byte[(int)Math.Min(65536, DocumentLength - ViewportStartOffset)];
-            int read = _file.ReadAtLeast(bytes, bytes.Length, false);
-            VisibleBytes = bytes.AsSpan(0, read).ToArray();
-            StatusText = "Pronto";
+            VisibleBytes = ReadFileRange(_file!, ViewportStartOffset,
+                (int)Math.Max(0, Math.Min(65536, DocumentLength - ViewportStartOffset)));
         }
         catch (Exception ex)
         {

@@ -51,4 +51,48 @@ DE_API int DE_CALL de_scan(
     de_partition_fn partition,
     void *user);
 
+#ifdef __linux__
+typedef struct {
+    uint32_t dev_major;
+    uint32_t dev_minor;
+    uint64_t fs_magic;
+    uint64_t size;
+} de_file_info;
+
+typedef struct {
+    uint64_t logical;
+    uint64_t physical;
+    uint64_t length;
+    uint32_t flags;
+    uint32_t reserved;
+} de_extent;
+
+typedef void (DE_CALL *de_extent_fn)(
+    void *user,
+    const de_extent *extent);
+
+DE_API int DE_CALL de_file_info_get(
+    int fd,
+    de_file_info *info,
+    char *error,
+    size_t error_size);
+
+DE_API int DE_CALL de_file_extents(
+    int fd,
+    de_extent_fn emit,
+    void *user,
+    char *error,
+    size_t error_size);
+
+DE_API int DE_CALL de_btrfs_map(
+    int fd,
+    uint64_t logical,
+    uint64_t *physical,
+    uint64_t *devid,
+    char *device,
+    size_t device_size,
+    char *error,
+    size_t error_size);
+#endif
+
 #endif

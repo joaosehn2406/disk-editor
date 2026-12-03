@@ -21,9 +21,13 @@ public partial class MainWindow : Window
     {
         InitializeComponent();
         Closed += (_, _) => (DataContext as MainViewModel)?.CloseDocument();
-        Closing += OnClosing;
         Opened += OnOpened;
         EditorMenu.ScanPhysicalDisksRequested += async (_, _) => await RequestDiskScanAsync();
+        EditorMenu.ElevateRequested += async (_, _) =>
+        {
+            if (DataContext is not MainViewModel vm) return;
+            if (await ElevationPrompt.EnsureAsync(this, vm, ask: false) && _scanned) await ScanDisksAsync(vm);
+        };
         PropertyChanged += (_, args) =>
         {
             if (args.Property == WindowStateProperty)
@@ -36,41 +40,22 @@ public partial class MainWindow : Window
     private async void OnOpened(object? sender, EventArgs e)
     {
         if (DataContext is not MainViewModel vm) return;
-        vm.PropertyChanged += (_, args) =>
-        {
-            if (args.PropertyName == nameof(MainViewModel.VirtualMap))
-                DiskPanel.ShowVirtualDisk(vm.VirtualMap);
-        };
-        if (Array.IndexOf(Environment.GetCommandLineArgs(), "--discos-fisicos") >= 0)
-        {
-            vm.MapDescription = "Use Ferramentas → Detectar discos físicos.";
-            return;
-        }
-        try { await vm.OpenVmAsync("tcg,thread=multi"); }
-        catch (Exception ex)
-        {
-            vm.MapDescription = "Falha ao abrir a VM. Use o menu VM para tentar novamente.";
-            vm.StatusText = ex.Message.Split('\n')[0];
-        }
+        vm.MapDescription = "Discos e partições deste computador. Duplo clique abre os setores; arquivos das partições montadas abrem para edição.";
+        await RequestDiskScanAsync();
     }
 
-    private async void OnClosing(object? sender, WindowClosingEventArgs e)
-    {
-        if (DataContext is not MainViewModel vm || (!vm.HasVmSession && !vm.IsVmBusy)) return;
-        e.Cancel = true;
-        if (vm.IsVmBusy) return;
-        try
-        {
-            await vm.ShutdownVmAsync();
-            Close();
-        }
-        catch (Exception ex) { vm.StatusText = "Falha ao solicitar desligamento: " + ex.Message; }
-    }
+    private bool _scanned;
 
     private async Task RequestDiskScanAsync()
     {
         if (DataContext is not MainViewModel vm)
         {
+            return;
+        }
+
+        if (!OperatingSystem.IsWindows())
+        {
+            await RequestLinuxDiskScanAsync(vm);
             return;
         }
 
@@ -124,6 +109,63 @@ public partial class MainWindow : Window
             return;
         }
 
+        await ScanDisksAsync(vm);
+    }
+
+    private async Task RequestLinuxDiskScanAsync(MainViewModel vm)
+    {
+        if (ElevatedAccess.IsActive)
+        {
+            await ScanDisksAsync(vm);
+            return;
+        }
+
+        var prompt = new Window
+        {
+            Title = "Discos locais",
+            Width = 520,
+            SizeToContent = SizeToContent.Height,
+            WindowStartupLocation = WindowStartupLocation.CenterOwner,
+            CanResize = false
+        };
+        var root = new Button { Content = "Editar tudo como root", IsDefault = true };
+        var user = new Button { Content = "Só como meu usuário" };
+        var no = new Button { Content = "Não detectar", IsCancel = true };
+        root.Click += (_, _) => prompt.Close("root");
+        user.Click += (_, _) => prompt.Close("user");
+        no.Click += (_, _) => prompt.Close(null);
+        prompt.Content = new StackPanel
+        {
+            Margin = new Thickness(16),
+            Spacing = 16,
+            Children =
+            {
+                new TextBlock
+                {
+                    Text = "Detectar os discos e partições deste computador?\n\n" +
+                           "Com \"Editar tudo como root\" o sistema pede sua senha uma vez (pkexec/sudo) e " +
+                           "todos os discos, partições, pastas e arquivos abrem para leitura e gravação.",
+                    TextWrapping = Avalonia.Media.TextWrapping.Wrap
+                },
+                new StackPanel
+                {
+                    Orientation = Avalonia.Layout.Orientation.Horizontal,
+                    Spacing = 8,
+                    HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Right,
+                    Children = { no, user, root }
+                }
+            }
+        };
+
+        string? choice = await prompt.ShowDialog<string?>(this);
+        if (choice is null) return;
+        if (choice == "root") await ElevationPrompt.EnsureAsync(this, vm, ask: false);
+        await ScanDisksAsync(vm);
+    }
+
+    private async Task ScanDisksAsync(MainViewModel vm)
+    {
+        _scanned = true;
         vm.StatusText = "Detectando discos…";
 
         try
@@ -135,7 +177,9 @@ public partial class MainWindow : Window
                 ? result.Error
                 : result.Disks.Count == 0
                     ? "Nenhum disco físico encontrado."
-                    : "Discos físicos listados.";
+                    : ElevatedAccess.IsActive
+                        ? "Discos listados · edição como root liberada."
+                        : "Discos físicos listados.";
         }
         catch (Exception ex)
         {

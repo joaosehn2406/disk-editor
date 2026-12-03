@@ -7,6 +7,7 @@ using Avalonia.Interactivity;
 using Avalonia.Layout;
 using Avalonia.Platform.Storage;
 using DiskEditor.App.ViewModels;
+using DiskEditor.App.Views;
 
 namespace DiskEditor.App.Views.Components;
 
@@ -14,33 +15,23 @@ public partial class MenuAndToolbarView : UserControl
 {
     private bool _editingByte;
 
-    public MenuAndToolbarView() => InitializeComponent();
+    public MenuAndToolbarView()
+    {
+        InitializeComponent();
+        ElevateMenu.IsVisible = !OperatingSystem.IsWindows();
+    }
 
     internal event EventHandler? ScanPhysicalDisksRequested;
     private void OnScanPhysicalDisks(object? sender, RoutedEventArgs e) =>
         ScanPhysicalDisksRequested?.Invoke(this, EventArgs.Empty);
 
+    internal event EventHandler? ElevateRequested;
+    private void OnElevate(object? sender, RoutedEventArgs e) => ElevateRequested?.Invoke(this, EventArgs.Empty);
+
     private void OnGoOffset(object? sender, RoutedEventArgs e) => (DataContext as MainViewModel)?.GoToInput(false);
     private void OnGoLba(object? sender, RoutedEventArgs e) => (DataContext as MainViewModel)?.GoToInput(true);
     private void OnPreviousSector(object? sender, RoutedEventArgs e) => (DataContext as MainViewModel)?.MoveSector(-1);
     private void OnNextSector(object? sender, RoutedEventArgs e) => (DataContext as MainViewModel)?.MoveSector(1);
-
-    private async void OnStartWhpx(object? sender, RoutedEventArgs e) => await OpenVmAsync("whpx");
-    private async void OnStartTcg(object? sender, RoutedEventArgs e) => await OpenVmAsync("tcg,thread=multi");
-
-    private async Task OpenVmAsync(string accelerator)
-    {
-        if (DataContext is not MainViewModel vm) return;
-        try { await vm.OpenVmAsync(accelerator); }
-        catch (Exception ex) { await ShowErrorAsync(vm, ex, "Sessão da VM"); }
-    }
-
-    private async void OnStopVm(object? sender, RoutedEventArgs e)
-    {
-        if (DataContext is not MainViewModel vm) return;
-        try { await vm.ShutdownVmAsync(); }
-        catch (Exception ex) { await ShowErrorAsync(vm, ex, "Sessão da VM"); }
-    }
 
     private async void OnEditDiskByte(object? sender, RoutedEventArgs e)
     {
@@ -145,7 +136,7 @@ public partial class MenuAndToolbarView : UserControl
 
         try
         {
-            vm.OpenFile(path);
+            await ElevationPrompt.OpenAsync(this, vm, readOnly => vm.OpenFile(path, readOnly));
         }
         catch (Exception ex)
         {

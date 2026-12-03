@@ -3,9 +3,13 @@
     <OutputType>WinExe</OutputType>
     <TargetFramework>net10.0</TargetFramework>
     <Nullable>enable</Nullable>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <PlatformTarget Condition="$([MSBuild]::IsOSPlatform('Windows'))">x64</PlatformTarget>
     <NativeBuildDirectory>$(MSBuildProjectDirectory)\..\..\native\build</NativeBuildDirectory>
+    <NativeSourceDirectory>$(MSBuildProjectDirectory)/Native</NativeSourceDirectory>
+    <LinuxNativeDirectory>$(MSBuildProjectDirectory)/../../native/build/linux</LinuxNativeDirectory>
+    <LinuxNativeLibrary>$(LinuxNativeDirectory)/libdiskengine.so</LinuxNativeLibrary>
   </PropertyGroup>
 
   <ItemGroup>
@@ -32,5 +36,18 @@
   <Target Name="BuildDiskEngine" BeforeTargets="PrepareForBuild" Condition="$([MSBuild]::IsOSPlatform('Windows')) and '$(DesignTimeBuild)' != 'true'">
     <Exec Command="cmake -S &quot;$(MSBuildProjectDirectory)\Native&quot; -B &quot;$(NativeBuildDirectory)&quot; -A x64" />
     <Exec Command="cmake --build &quot;$(NativeBuildDirectory)&quot; --config $(Configuration)" />
+  </Target>
+  <Target Name="BuildDiskEngineLinux" BeforeTargets="PrepareForBuild" Condition="$([MSBuild]::IsOSPlatform('Linux')) and '$(DesignTimeBuild)' != 'true'"
+          Inputs="$(NativeSourceDirectory)/parser.c;$(NativeSourceDirectory)/linux.c;$(NativeSourceDirectory)/diskengine.h"
+          Outputs="$(LinuxNativeLibrary)">
+    <Exec Command="command -v cc" IgnoreExitCode="true" StandardOutputImportance="low">
+      <Output TaskParameter="ExitCode" PropertyName="CompilerMissing" />
+    </Exec>
+    <Warning Condition="'$(CompilerMissing)' != '0'" Text="Compilador C não encontrado: instale com 'sudo dnf install gcc' (ou 'sudo apt install gcc') para gerar libdiskengine.so. Sem ela a detecção de discos não funciona." />
+    <MakeDir Directories="$(LinuxNativeDirectory)" Condition="'$(CompilerMissing)' == '0'" />
+    <Exec Condition="'$(CompilerMissing)' == '0'" Command="cc -std=gnu99 -O2 -Wall -fPIC -shared -o &quot;$(LinuxNativeLibrary)&quot; &quot;$(NativeSourceDirectory)/parser.c&quot; &quot;$(NativeSourceDirectory)/linux.c&quot;" />
+    <ItemGroup Condition="Exists('$(LinuxNativeLibrary)')">
+      <None Include="$(LinuxNativeLibrary)" Link="libdiskengine.so" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+    </ItemGroup>
   </Target>
 </Project>

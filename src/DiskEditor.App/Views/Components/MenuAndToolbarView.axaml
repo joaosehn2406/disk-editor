@@ -15,11 +15,6 @@
                 <MenuItem Header="_Desfazer" IsEnabled="False" />
                 <MenuItem Header="_Refazer" IsEnabled="False" />
             </MenuItem>
-            <MenuItem Header="_VM">
-                <MenuItem Header="Iniciar ou abrir VM (WHPX)" Click="OnStartWhpx" IsEnabled="{Binding CanUseVm}" />
-                <MenuItem Header="Iniciar ou abrir VM (TCG)" Click="OnStartTcg" IsEnabled="{Binding CanUseVm}" />
-                <MenuItem Header="Desligar VM" Click="OnStopVm" IsEnabled="{Binding CanStopVm}" />
-            </MenuItem>
             <MenuItem Header="E_xibir">
                 <MenuItem Header="Mapa do disco" IsEnabled="False" />
                 <MenuItem Header="Inspetor de dados" IsEnabled="False" />
@@ -30,6 +25,7 @@
             </MenuItem>
             <MenuItem Header="_Ferramentas">
                 <MenuItem Header="Detectar discos físicos…" Click="OnScanPhysicalDisks" />
+                <MenuItem x:Name="ElevateMenu" Header="Editar tudo como root…" Click="OnElevate" IsEnabled="{Binding !IsRootActive}" />
                 <MenuItem Header="Opções..." IsEnabled="False" />
             </MenuItem>
             <MenuItem Header="A_juda">

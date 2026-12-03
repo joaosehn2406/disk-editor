@@ -1,5 +1,6 @@
 ﻿using System;
 using System.Collections.Generic;
+using System.IO;
 using System.Runtime.InteropServices;
 using System.Text;
 
@@ -59,40 +60,53 @@ internal static class DiskScanner
     private static extern int de_parse(ReadCallback read, IntPtr context, ulong bytes, uint sector,
         PartitionCallback partition, IntPtr user, [Out] byte[] error, nuint errorSize);
 
-    public static DiskInfo ScanVirtual(QemuVmSession session)
+    private static DiskInfo ParseElevated(DiskInfo disk)
     {
-        var partitions = new List<PartitionInfo>();
-        string? readError = null;
-        uint sector = QemuVmSession.LogicalSectorSize;
-        // O parser C é síncrono. O chamador o executa fora da thread da interface.
-        ReadCallback read = (_, offset, buffer, length) =>
+        Microsoft.Win32.SafeHandles.SafeFileHandle handle;
+        try { handle = ElevatedAccess.Open(disk.Name, out _); }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
-            try
-            {
-                byte[] bytes = session.ReadAsync(checked((long)offset), checked((int)length)).GetAwaiter().GetResult();
-                if ((nuint)bytes.Length != length) return 0;
-                Marshal.Copy(bytes, 0, buffer, bytes.Length);
-                return 1;
-            }
-            catch (Exception ex)
-            {
-                readError = ex.Message;
-                return 0;
-            }
-        };
-        PartitionCallback emit = (IntPtr _, in NativePartition part) =>
-            partitions.Add(new PartitionInfo(part.Start, part.Length, part.Type));
-        var error = new byte[256];
-        int result = de_parse(read, IntPtr.Zero, (ulong)session.Length, sector, emit, IntPtr.Zero,
-            error, (nuint)error.Length);
-        string message = string.Empty;
-        if (result != 0)
-        {
-            partitions.Clear();
-            int end = Array.IndexOf(error, (byte)0);
-            message = readError ?? Encoding.UTF8.GetString(error, 0, end < 0 ? error.Length : end);
+            return disk with { Error = "Root não conseguiu abrir: " + ex.Message };
         }
-        return new DiskInfo("Disco de inicialização da VM", (ulong)session.Length, sector, message, partitions);
+        using (handle)
+        {
+            var partitions = new List<PartitionInfo>();
+            string? readError = null;
+            ReadCallback read = (_, offset, buffer, length) =>
+            {
+                try
+                {
+                    var bytes = new byte[checked((int)length)];
+                    int total = 0;
+                    while (total < bytes.Length)
+                    {
+                        int got = RandomAccess.Read(handle, bytes.AsSpan(total), checked((long)offset) + total);
+                        if (got == 0) return 0;
+                        total += got;
+                    }
+                    Marshal.Copy(bytes, 0, buffer, bytes.Length);
+                    return 1;
+                }
+                catch (Exception ex)
+                {
+                    readError = ex.Message;
+                    return 0;
+                }
+            };
+            PartitionCallback emit = (IntPtr _, in NativePartition part) =>
+                partitions.Add(new PartitionInfo(part.Start, part.Length, part.Type));
+            var error = new byte[256];
+            int result = de_parse(read, IntPtr.Zero, disk.Bytes, disk.Sector, emit, IntPtr.Zero, error, (nuint)error.Length);
+            GC.KeepAlive(read);
+            GC.KeepAlive(emit);
+            if (result == 0) return disk with { Error = string.Empty, Partitions = partitions };
+            int end = Array.IndexOf(error, (byte)0);
+            return disk with
+            {
+                Error = readError ?? Encoding.UTF8.GetString(error, 0, end < 0 ? error.Length : end),
+                Partitions = []
+            };
+        }
     }
 
     public static ScanResult Scan()
@@ -112,6 +126,17 @@ internal static class DiskScanner
 
         GC.KeepAlive(disk);
         GC.KeepAlive(partition);
+
+        if (OperatingSystem.IsLinux() && ElevatedAccess.IsActive)
+        {
+            for (int i = 0; i < disks.Count; i++)
+            {
+                var item = disks[i];
+                if (item.Error.Length > 0 && item.Partitions.Count == 0 && item.Bytes > 0 && item.Sector > 0 &&
+                    item.Name.StartsWith("/dev/", StringComparison.Ordinal))
+                    disks[i] = ParseElevated(item);
+            }
+        }
 
         string error = result == 0
             ? string.Empty

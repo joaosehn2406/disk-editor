@@ -6,7 +6,7 @@ using Microsoft.Win32.SafeHandles;
 
 namespace DiskEditor.App.Services;
 
-/// <summary>Accesses whole logical sectors through a handle tied to a single physical device.</summary>
+/// <summary>Accesses whole logical sectors through a handle tied to a single physical device (Windows or Linux).</summary>
 internal sealed class PhysicalDisk : IDisposable
 {
     private const uint GenericRead = 0x80000000;
@@ -19,14 +19,23 @@ internal sealed class PhysicalDisk : IDisposable
     public bool CanWrite => WriteOpenError is null;
     public string? WriteOpenError { get; }
 
-    public PhysicalDisk(string path, long length, int sectorSize)
+    public bool IsElevated { get; }
+
+    public PhysicalDisk(string path, long length, int sectorSize, bool allowReadOnly = false)
     {
-        if (!OperatingSystem.IsWindows())
-            throw new PlatformNotSupportedException("A leitura de discos físicos requer Windows.");
+        if (!OperatingSystem.IsWindows() && !OperatingSystem.IsLinux())
+            throw new PlatformNotSupportedException("A leitura de discos físicos requer Windows ou Linux.");
         if (sectorSize < 512 || sectorSize > 65536 || (sectorSize & (sectorSize - 1)) != 0 || length < sectorSize || length % sectorSize != 0)
             throw new IOException("Geometria do disco inválida.");
         Length = length;
         SectorSize = sectorSize;
+        if (OperatingSystem.IsLinux())
+        {
+            _handle = OpenLinuxDevice(path, allowReadOnly, out string? writeError, out bool elevated);
+            WriteOpenError = writeError;
+            IsElevated = elevated;
+            return;
+        }
         _handle = OpenDevice(path, GenericRead | GenericWrite, out int error);
         if (_handle.IsInvalid)
         {
@@ -55,8 +64,6 @@ internal sealed class PhysicalDisk : IDisposable
 
     public byte[] ChangeByte(long offset, byte[] preview, byte value)
     {
-        if (!OperatingSystem.IsWindows())
-            throw new PlatformNotSupportedException("A gravação em discos físicos requer Windows.");
         if (WriteOpenError is { } openError) throw new UnauthorizedAccessException(openError);
         if (offset < 0 || offset >= Length || preview.Length != SectorSize)
             throw new ArgumentOutOfRangeException(nameof(offset));
@@ -69,6 +76,13 @@ internal sealed class PhysicalDisk : IDisposable
         sector[index] = value;
 
         long lba = start / SectorSize;
+        if (OperatingSystem.IsLinux())
+        {
+            WriteLinux(start, sector, lba);
+            return VerifyWrite(start, sector, lba);
+        }
+        if (!OperatingSystem.IsWindows())
+            throw new PlatformNotSupportedException("Gravação em disco físico suportada apenas no Windows e no Linux.");
         var position = new NativeOverlapped
         {
             OffsetLow = unchecked((int)start),
@@ -93,6 +107,11 @@ internal sealed class PhysicalDisk : IDisposable
             throw new IOException($"Resultado indeterminado no LBA {lba}. Falha ao descarregar o cache de gravação. " +
                 $"{DescribeError(error)} Confira o setor antes de outra gravação.");
         }
+        return VerifyWrite(start, sector, lba);
+    }
+
+    private byte[] VerifyWrite(long start, byte[] sector, long lba)
+    {
         byte[] verified;
         try
         {
@@ -117,6 +136,61 @@ internal sealed class PhysicalDisk : IDisposable
     }
 
     public void Dispose() => _handle.Dispose();
+
+    private static SafeFileHandle OpenLinuxDevice(string path, bool allowReadOnly, out string? writeError,
+        out bool elevated)
+    {
+        writeError = null;
+        elevated = false;
+        try
+        {
+            return File.OpenHandle(path, FileMode.Open, FileAccess.ReadWrite, FileShare.ReadWrite);
+        }
+        catch (Exception ex) when (ex is UnauthorizedAccessException or IOException)
+        {
+            if (ElevatedAccess.IsDenied(ex) && ElevatedAccess.IsActive)
+            {
+                var handle = ElevatedAccess.Open(path, out bool writable);
+                elevated = true;
+                if (!writable) writeError = $"Nem o root conseguiu abrir {path} para gravação.";
+                return handle;
+            }
+            if (ElevatedAccess.IsDenied(ex) && !allowReadOnly) throw new ElevationRequiredException(path, ex);
+            writeError = $"O Linux recusou a abertura de {path} para gravação ({ex.Message}). " +
+                "Use Ferramentas → Editar tudo como root.";
+        }
+        try
+        {
+            return File.OpenHandle(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite);
+        }
+        catch (Exception ex) when (ex is UnauthorizedAccessException or IOException)
+        {
+            throw new UnauthorizedAccessException($"{writeError} A abertura para leitura também falhou ({ex.Message}).", ex);
+        }
+    }
+
+    private void WriteLinux(long start, byte[] sector, long lba)
+    {
+        try
+        {
+            RandomAccess.Write(_handle, sector, start);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            throw new IOException($"O Linux recusou a gravação no LBA {lba}: {ex.Message} " +
+                "Se a partição estiver montada, o kernel pode bloquear a escrita (CONFIG_BLK_DEV_WRITE_MOUNTED). " +
+                "Confira o setor antes de outra gravação.", ex);
+        }
+        if (fsync(_handle) != 0)
+        {
+            int error = Marshal.GetLastPInvokeError();
+            throw new IOException($"Resultado indeterminado no LBA {lba}. fsync falhou (errno {error} — " +
+                $"{Marshal.GetPInvokeErrorMessage(error)}). Confira o setor antes de outra gravação.");
+        }
+    }
+
+    [DllImport("libc", SetLastError = true)]
+    private static extern int fsync(SafeFileHandle handle);
 
     private static SafeFileHandle OpenDevice(string path, uint access, out int error)
     {
