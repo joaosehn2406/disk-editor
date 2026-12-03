@@ -53,66 +53,10 @@ public partial class MainWindow : Window
             return;
         }
 
-        if (!OperatingSystem.IsWindows())
-        {
-            await RequestLinuxDiskScanAsync(vm);
-            return;
-        }
-
-        var prompt = new Window
-        {
-            Title = "Detectar discos",
-            Width = 440,
-            Height = 180,
-            WindowStartupLocation = WindowStartupLocation.CenterOwner,
-            CanResize = false
-        };
-        var yes = new Button
-        {
-            Content = "Permitir",
-            MinWidth = 90
-        };
-
-        var no = new Button
-        {
-            Content = "Não permitir",
-            MinWidth = 90
-        };
-
-        var buttons = new StackPanel
-        {
-            Orientation = Avalonia.Layout.Orientation.Horizontal,
-            Spacing = 8,
-            HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Right,
-            Children = { no, yes }
-        };
-        prompt.Content = new StackPanel
-        {
-            Margin = new Thickness(16),
-            Spacing = 16,
-            Children =
-            {
-                new TextBlock
-                {
-                    Text = "Permitir a detecção de discos físicos deste computador?",
-                    TextWrapping = Avalonia.Media.TextWrapping.Wrap
-                },
-                buttons
-            }
-        };
-
-        yes.Click += (_, _) => prompt.Close(true);
-        no.Click += (_, _) => prompt.Close(false);
-
-        if (!await prompt.ShowDialog<bool>(this))
-        {
-            return;
-        }
-
-        await ScanDisksAsync(vm);
+        await ChooseAccessAndScanAsync(vm);
     }
 
-    private async Task RequestLinuxDiskScanAsync(MainViewModel vm)
+    private async Task ChooseAccessAndScanAsync(MainViewModel vm)
     {
         if (ElevatedAccess.IsActive)
         {

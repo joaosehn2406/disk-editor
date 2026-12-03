@@ -127,7 +127,7 @@ internal static class DiskScanner
         GC.KeepAlive(disk);
         GC.KeepAlive(partition);
 
-        if (OperatingSystem.IsLinux() && ElevatedAccess.IsActive)
+        if (ElevatedAccess.IsActive)
         {
             for (int i = 0; i < disks.Count; i++)
             {

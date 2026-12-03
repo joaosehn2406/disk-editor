@@ -207,16 +207,8 @@ public sealed partial class MainViewModel : ViewModelBase
         RefreshActions();
     }
 
-    private static string? ResolveDevicePath(string name)
-    {
-        if (OperatingSystem.IsLinux())
-            return name.StartsWith("/dev/", StringComparison.Ordinal) ? name : null;
-        const string prefix = "Disco físico ";
-        return name.StartsWith(prefix, StringComparison.Ordinal) &&
-               uint.TryParse(name[prefix.Length..], out uint number)
-            ? @"\\.\PhysicalDrive" + number
-            : null;
-    }
+    private static string? ResolveDevicePath(string name) =>
+        name.StartsWith("/dev/", StringComparison.Ordinal) ? name : null;
 
     public void CloseDocument()
     {
@@ -265,7 +257,7 @@ public sealed partial class MainViewModel : ViewModelBase
                 elevated = true;
                 if (!writable) writeError = "nem o root conseguiu abrir para gravação.";
             }
-            else if (ElevatedAccess.IsSupported && ElevatedAccess.IsDenied(ex) && !allowReadOnly)
+            else if (ElevatedAccess.IsDenied(ex) && !allowReadOnly)
             {
                 throw new ElevationRequiredException(path, ex);
             }

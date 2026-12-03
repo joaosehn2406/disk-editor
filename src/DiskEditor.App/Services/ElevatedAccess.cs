@@ -22,7 +22,7 @@ internal sealed class ElevationRequiredException(string path, Exception inner)
 internal sealed record ElevatedEntry(string Name, bool IsDirectory);
 
 /// <summary>
-/// Linux: a root helper started with pkexec (or sudo) opens files, folders and devices and hands the open
+/// A root helper started with pkexec (or sudo) opens files, folders and devices and hands the open
 /// descriptor back over a Unix socket, so the interface keeps running as the user and still writes anywhere.
 /// </summary>
 internal static class ElevatedAccess
@@ -34,18 +34,14 @@ internal static class ElevatedAccess
     private static Socket? _channel;
     private static Process? _process;
 
-    [System.Runtime.Versioning.SupportedOSPlatformGuard("linux")]
-    public static bool IsSupported => OperatingSystem.IsLinux();
-
-    public static bool IsActive => IsSupported &&
-        (Environment.IsPrivilegedProcess || (_channel is { Connected: true } && _process is { HasExited: false }));
+    public static bool IsActive =>
+        Environment.IsPrivilegedProcess || (_channel is { Connected: true } && _process is { HasExited: false });
 
     public static bool IsDenied(Exception ex) => ex is UnauthorizedAccessException ||
         (ex is IOException io && (io.HResult & 0xFFFF) is 1 or 13);
 
     public static async Task<bool> StartAsync(Func<Task<string?>> askSudoPassword, CancellationToken token = default)
     {
-        if (!IsSupported) throw new PlatformNotSupportedException("O auxiliar root existe apenas no Linux.");
         if (IsActive) return true;
         Stop();
 
@@ -64,7 +60,6 @@ internal static class ElevatedAccess
         throw new UnauthorizedAccessException("O sudo recusou a senha ou o usuário não está no grupo wheel/sudoers.");
     }
 
-    [System.Runtime.Versioning.SupportedOSPlatform("linux")]
     private static async Task<bool?> LaunchAsync(string? sudoPassword, CancellationToken token)
     {
         string directory = PrivateDirectory();
@@ -240,7 +235,6 @@ internal static class ElevatedAccess
         return (muxer, assembly);
     }
 
-    [System.Runtime.Versioning.SupportedOSPlatform("linux")]
     private static string PrivateDirectory()
     {
         string? runtime = Environment.GetEnvironmentVariable("XDG_RUNTIME_DIR");

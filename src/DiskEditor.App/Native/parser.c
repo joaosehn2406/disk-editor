@@ -235,7 +235,7 @@ done:
     return rc;
 }
 
-int DE_CALL de_parse(
+int de_parse(
     de_read_fn rd,
     void *ctx,
     uint64_t bytes,

@@ -1,6 +1,8 @@
 ﻿using System;
 using Avalonia;
 
+[assembly: System.Runtime.Versioning.SupportedOSPlatform("linux")]
+
 namespace DiskEditor.App;
 
 sealed class Program

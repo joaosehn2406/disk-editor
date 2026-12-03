@@ -1,9 +1,8 @@
 # Arquitetura do File Crispr
 
-O File Crispr é um editor hexadecimal de disco para Linux e Windows. Ele abre o disco inteiro, lê e grava setores brutos por LBA e interpreta as tabelas MBR, EBR e GPT com um parser próprio em C. Também edita arquivos e mostra em que setor do disco está cada byte do arquivo.
+O File Crispr é um editor hexadecimal de disco para Linux. Ele abre o disco inteiro, lê e grava setores brutos por LBA e interpreta as tabelas MBR, EBR e GPT com um parser próprio em C. Também edita arquivos e mostra em que setor do disco está cada byte do arquivo.
 
-- **No Linux** a interface mostra os discos locais (`/dev/nvme0n1`, `/dev/sda`…), as partições com seus pontos de montagem e os arquivos de cada partição. Tudo abre para gravação. O que exige root passa por um auxiliar iniciado com `pkexec` ou `sudo`.
-- **No Windows** a mesma interface mostra arquivos e discos físicos. A edição por LBA vale para os discos que o Windows abre com permissão de gravação (em geral, executando como administrador).
+A interface mostra os discos locais (`/dev/nvme0n1`, `/dev/sda`…), as partições com seus pontos de montagem e os arquivos de cada partição. Tudo abre para gravação. O que exige root passa por um auxiliar iniciado com `pkexec` ou `sudo`.
 
 ## Componentes
 
@@ -11,17 +10,17 @@ O File Crispr é um editor hexadecimal de disco para Linux e Windows. Ele abre o
 | --- | --- |
 | [Program e Avalonia](Program.cs) e [App](App.axaml.cs) | Iniciam o aplicativo .NET 10 e associam a janela ao `MainViewModel`. Com `--elevated-helper`, o mesmo executável vira o auxiliar root, sem interface. |
 | [MainViewModel](ViewModels/MainViewModel.cs), [edição](ViewModels/MainViewModel.Editing.cs) e [HexViewport](Controls/HexViewport.cs) | O modelo guarda a fonte ativa (arquivo ou disco), o tamanho do setor, o offset selecionado, os bytes visíveis e a localização no disco do byte de um arquivo. Ele também prepara a prévia e aplica a gravação de um byte. O controle desenha o hexadecimal e o ASCII e comunica a seleção. |
-| [DiskScanner](Services/DiskScanner.cs), [diskengine](Native/diskengine.h) e [PhysicalDisk](Services/PhysicalDisk.cs) | Descobrem e interpretam discos físicos. A biblioteca em C (`libdiskengine.so` ou `diskengine.dll`) é chamada por P/Invoke e devolve os discos e as partições por callbacks. O editor lê e grava setores inteiros pelo descritor do dispositivo (`/dev/...` ou handle Win32). |
-| [parser.c](Native/parser.c), [linux.c](Native/linux.c) e [windows.c](Native/windows.c) | O parser é o mesmo nas duas plataformas e lê os setores por uma função recebida como parâmetro. Cada plataforma tem seu arquivo de enumeração. No Linux, `linux.c` também obtém os extents de um arquivo (`FIEMAP`) e traduz endereços do btrfs. |
-| [VolumeLookup](Services/VolumeLookup.cs) e [DiskMapPanel](Views/Components/DiskMapPanel.axaml.cs) | Associam cada partição ao ponto de montagem (`/proc/self/mountinfo` no Linux, letras de unidade no Windows) e montam a árvore de discos, partições, pastas e arquivos. |
-| [ElevatedAccess](Services/ElevatedAccess.cs) e [ElevationPrompt](Views/ElevationPrompt.cs) | Linux. Pedem permissão num modal, iniciam o auxiliar root com `pkexec` (ou `sudo` com senha) e recebem dele descritores já abertos por um socket Unix. |
-| [FileLocator](Services/FileLocator.cs) e [DataInspectorPanel](Views/Components/DataInspectorPanel.axaml) | Linux. Convertem o offset dentro de um arquivo no offset absoluto e no LBA do disco e oferecem **Ir para o setor no disco**. |
+| [DiskScanner](Services/DiskScanner.cs), [diskengine](Native/diskengine.h) e [PhysicalDisk](Services/PhysicalDisk.cs) | Descobrem e interpretam discos físicos. A biblioteca em C (`libdiskengine.so`) é chamada por P/Invoke e devolve os discos e as partições por callbacks. O editor lê e grava setores inteiros pelo descritor do dispositivo (`/dev/...`). |
+| [parser.c](Native/parser.c) e [linux.c](Native/linux.c) | O parser interpreta as tabelas e lê os setores por uma função recebida como parâmetro. `linux.c` enumera os discos, obtém os extents de um arquivo (`FIEMAP`) e traduz endereços do btrfs. |
+| [VolumeLookup](Services/VolumeLookup.cs) e [DiskMapPanel](Views/Components/DiskMapPanel.axaml.cs) | Associam cada partição ao ponto de montagem (`/proc/self/mountinfo`) e montam a árvore de discos, partições, pastas e arquivos. |
+| [ElevatedAccess](Services/ElevatedAccess.cs) e [ElevationPrompt](Views/ElevationPrompt.cs) | Pedem permissão num modal, iniciam o auxiliar root com `pkexec` (ou `sudo` com senha) e recebem dele descritores já abertos por um socket Unix. |
+| [FileLocator](Services/FileLocator.cs) e [DataInspectorPanel](Views/Components/DataInspectorPanel.axaml) | Convertem o offset dentro de um arquivo no offset absoluto e no LBA do disco e oferecem **Ir para o setor no disco**. |
 
 ```mermaid
 flowchart LR
     UI["Avalonia · HexViewport"] --> Model["MainViewModel"]
     Model --> File["Arquivo local · leitura e gravação"]
-    Model --> Host["Disco físico do host · /dev ou PhysicalDrive"]
+    Model --> Host["Disco físico · /dev"]
     Model --> Locator["FileLocator · arquivo → setor"]
     Locator -->|FIEMAP| Engine["libdiskengine · C"]
     Model --> Root["ElevatedAccess"]
@@ -39,11 +38,11 @@ Cada pedido da interface desce por cinco camadas. A interface nunca toca o disco
 | Estado | `ViewModels/` | Sabe o que está aberto e decide se dá para editar. |
 | Serviços C# | `Services/` | Acesso a disco, detecção, montagens, auxiliar root, mapeamento arquivo → setor. |
 | Motor nativo C | `Native/` | Enumeração de discos, tabelas de partição, extents e btrfs. |
-| Kernel | — | `open`, `pread`, `pwrite`, `fsync`, `ioctl`, `/sys/block`, `/proc/self/mountinfo` (ou as APIs Win32). |
+| Kernel | — | `open`, `pread`, `pwrite`, `fsync`, `ioctl`, `/sys/block`, `/proc/self/mountinfo`. |
 
-## Discos locais no Linux
+## Discos locais
 
-**Detecção.** Ao abrir, o aplicativo pergunta como detectar os discos: como root, como o próprio usuário ou não detectar. `de_scan` em [linux.c](Native/linux.c) percorre `/sys/block`, abre `/dev/<disco>` somente para leitura e consulta `BLKGETSIZE64` (capacidade) e `BLKSSZGET` (setor lógico). Em seguida passa as leituras ao mesmo [parser](Native/parser.c) usado no Windows. Quando o usuário não tem acesso ao dispositivo, o disco aparece com o erro e com o tamanho lido em `/sys/block/<disco>/size`. Se o root estiver liberado, o [DiskScanner](Services/DiskScanner.cs) reabre o disco pelo auxiliar e interpreta a tabela por `de_parse`.
+**Detecção.** Ao abrir, o aplicativo pergunta como detectar os discos: como root, como o próprio usuário ou não detectar. `de_scan` em [linux.c](Native/linux.c) percorre `/sys/block`, abre `/dev/<disco>` somente para leitura e consulta `BLKGETSIZE64` (capacidade) e `BLKSSZGET` (setor lógico). Em seguida passa as leituras ao [parser](Native/parser.c). Quando o usuário não tem acesso ao dispositivo, o disco aparece com o erro e com o tamanho lido em `/sys/block/<disco>/size`. Se o root estiver liberado, o [DiskScanner](Services/DiskScanner.cs) reabre o disco pelo auxiliar e interpreta a tabela por `de_parse`.
 
 **Partições e montagens.** O [VolumeLookup](Services/VolumeLookup.cs) lê o início de cada partição em `/sys/block/<disco>/<partição>/start` (em unidades de 512 bytes) e cruza o dispositivo com a origem de cada montagem em `/proc/self/mountinfo`. Assim a árvore mostra, por exemplo, `/dev/nvme0n1p3 — Linux · /, /home`. Cada ponto de montagem abre como pasta.
 
@@ -51,9 +50,9 @@ Cada pedido da interface desce por cinco camadas. A interface nunca toca o disco
 
 **Arquivos.** Arquivos abrem com `FileAccess.ReadWrite`. A edição grava só o byte alterado com `RandomAccess.Write`, força o disco com `Flush(true)` (`fsync`) e relê para conferir.
 
-**Build.** O [projeto .NET](DiskEditor.App.csproj) compila `parser.c` e `linux.c` com o `cc` do sistema em `native/build/linux/libdiskengine.so` antes do C# e copia a biblioteca para a pasta de saída. Sem compilador, o build emite um aviso e a detecção de discos fica indisponível.
+**Build.** O [projeto .NET](DiskEditor.App.csproj) compila `parser.c` e `linux.c` com o `cc` do sistema em `native/build/libdiskengine.so` antes do C# e copia a biblioteca para a pasta de saída. Sem compilador, o build emite um aviso e a detecção de discos fica indisponível.
 
-## Auxiliar root no Linux
+## Auxiliar root
 
 Rodar a janela inteira como root costuma falhar no GNOME/Wayland. Por isso só um processo pequeno roda como root, e a interface continua como o usuário.
 
@@ -77,7 +76,7 @@ sequenceDiagram
     UI->>UI: pread / pwrite / fsync no descritor
 ```
 
-## Do offset no arquivo ao setor no disco (Linux)
+## Do offset no arquivo ao setor no disco
 
 Com um arquivo aberto, o inspetor mostra o disco, o offset absoluto, o LBA, a partição e o extent do byte selecionado. **Ir para o setor no disco** abre o disco já nesse byte.
 
@@ -102,13 +101,6 @@ O inspetor avisa quando o byte não tem um setor direto ou quando o setor não m
 - **Pré-alocado** ou **buraco** de arquivo esparso.
 - **btrfs**: cada bloco tem soma de verificação, então alterar o setor direto faz a leitura do arquivo falhar com erro de E/S. Cada gravação pelo arquivo move o bloco (copy-on-write), por isso a localização é recalculada depois de cada edição.
 
-## Leitura de arquivos e discos físicos no Windows
-
-- Para um arquivo comum, a fonte é um `FileStream` aberto com `FileAccess.ReadWrite` quando o Windows permite, ou somente leitura.
-- Na detecção de discos físicos, a DLL usa SetupAPI para encontrar dispositivos. A capacidade e o tamanho lógico do setor vêm de consultas ao Windows. O código nativo lê os setores para interpretar **MBR**, a cadeia de **EBR** das partições lógicas e **GPT**. No GPT, valida os CRCs do cabeçalho primário e da tabela de partições. [Enumeração no Windows](Native/windows.c), [parser de partições](Native/parser.c)
-- O mapa usa a identificação do disco e o início da partição para navegar. Os endereços no editor são absolutos em relação ao início do disco. O `PhysicalDisk` alinha a leitura a setores completos e mantém o mesmo handle entre prévia e gravação. A gravação respeita os limites impostos pelo Windows a volumes montados.
-- O build do .NET aciona CMake e MSVC x64 para gerar `diskengine.dll` e copiar a DLL para a pasta de saída. [Projeto .NET](DiskEditor.App.csproj), [CMake](Native/CMakeLists.txt)
-
 ## Perguntas prováveis na apresentação
 
 | Pergunta | Resposta curta |
@@ -117,7 +109,7 @@ O inspetor avisa quando o byte não tem um setor direto ou quando o setor não m
 | Por que o parser não usa as partições que o Linux já conhece? | Para interpretar a tabela a partir dos bytes do disco. O sysfs só é usado para saber onde cada partição está montada. |
 | Por que um auxiliar root em vez de rodar tudo com `sudo`? | A janela gráfica como root costuma falhar no Wayland. O auxiliar só abre o recurso e devolve o descritor; a interface continua como o usuário. |
 | Como o descritor passa de um processo para outro? | Por um socket Unix, com `sendmsg` e mensagem de controle `SCM_RIGHTS`. O kernel duplica o descritor no processo que recebe. |
-| Como se acha o setor de um arquivo no Linux? | `FIEMAP` lista os extents. Em ext4 o endereço já é físico; no btrfs ele é lógico e é traduzido pela árvore de chunks. Soma-se o início da partição. |
+| Como se acha o setor de um arquivo? | `FIEMAP` lista os extents. Em ext4 o endereço já é físico; no btrfs ele é lógico e é traduzido pela árvore de chunks. Soma-se o início da partição. |
 | Por que o setor de um arquivo da home não bate com o arquivo? | O btrfs do Fedora comprime os dados com zstd. Arquivos de `/boot` (ext4) batem byte a byte. |
 | Onde entra a biblioteca em C? | Na detecção de discos, na interpretação das tabelas de partição, nos extents dos arquivos (`FIEMAP`) e na tradução de endereços do btrfs. O parser recebe os setores por uma função de leitura, então serve para o disco local e para o descritor vindo do auxiliar root. |
 

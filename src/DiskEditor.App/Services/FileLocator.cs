@@ -63,7 +63,6 @@ internal sealed class FileLocator
 
     public static FileLocator? TryCreate(SafeFileHandle handle, string path)
     {
-        if (!OperatingSystem.IsLinux()) return null;
         bool added = false;
         try
         {

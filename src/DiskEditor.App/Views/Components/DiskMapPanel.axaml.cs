@@ -43,37 +43,12 @@ public partial class DiskMapPanel : UserControl
                     ? (long)(part.Start * disk.Sector)
                     : -1;
                 volumes.TryGetValue((disk.Name, offset), out var roots);
-                diskNode.Items.Add(OperatingSystem.IsLinux()
-                    ? CreateLinuxPartition(disk, part, i, roots)
-                    : CreateWindowsPartition(disk, part, i, roots));
+                diskNode.Items.Add(CreatePartition(disk, part, i, roots));
             }
         }
     }
 
-    private TreeViewItem CreateWindowsPartition(DiskInfo disk, PartitionInfo part, int i, List<string>? roots)
-    {
-        TreeViewItem partitionNode;
-        if (roots is [var root, ..])
-        {
-            string label = root.StartsWith(@"\\?\Volume", StringComparison.OrdinalIgnoreCase)
-                ? $"Partição {i} (volume sem letra)"
-                : $"Partição {i} ({root.TrimEnd('\\')})";
-            partitionNode = CreateDirectory(label + $" — LBA {part.Start}", root);
-        }
-        else
-        {
-            string description = part.Type.StartsWith("GPT E3C9E316-0B5C-4DB8", StringComparison.OrdinalIgnoreCase)
-                ? "Reservada pela Microsoft — sem sistema de arquivos"
-                : part.Type.StartsWith("GPT C12A7328-F81F-11D2", StringComparison.OrdinalIgnoreCase)
-                    ? "Partição do sistema EFI — sem letra de unidade"
-                    : $"Sem letra de unidade ({part.Type}, LBA {part.Start})";
-            partitionNode = new TreeViewItem { Header = $"Partição {i} — {description}" };
-        }
-        BindDisk(partitionNode, disk, part.Start);
-        return partitionNode;
-    }
-
-    private TreeViewItem CreateLinuxPartition(DiskInfo disk, PartitionInfo part, int i, List<string>? roots)
+    private TreeViewItem CreatePartition(DiskInfo disk, PartitionInfo part, int i, List<string>? roots)
     {
         string device = roots is [var first, ..] ? first : $"partição {i + 1}";
         var mountPoints = roots is null ? [] : roots.Skip(1).ToList();
@@ -114,7 +89,7 @@ public partial class DiskMapPanel : UserControl
 
     private void BindDisk(TreeViewItem node, DiskInfo disk, ulong lba)
     {
-        if (ToolTip.GetTip(node) is null) ToolTip.SetTip(node, "Duplo clique para abrir os setores do disco físico");
+        if (ToolTip.GetTip(node) is null) ToolTip.SetTip(node, "Duplo clique abre os setores do disco para edição");
         node.DoubleTapped += async (_, e) =>
         {
             // Ignore events bubbled from a nested partition, directory or file.
@@ -123,9 +98,7 @@ public partial class DiskMapPanel : UserControl
             try { await ElevationPrompt.OpenAsync(this, vm, readOnly => vm.OpenDisk(disk, lba, readOnly)); }
             catch (UnauthorizedAccessException)
             {
-                vm.StatusText = OperatingSystem.IsWindows()
-                    ? "Acesso negado ao disco. Execute o aplicativo como administrador para ler os setores."
-                    : "Acesso negado ao disco. Execute como root (sudo) ou entre no grupo disk.";
+                vm.StatusText = "Acesso negado ao disco. Use Ferramentas → Editar tudo como root.";
             }
             catch (Exception ex) { vm.StatusText = "Erro ao abrir disco: " + ex.Message; }
         };
@@ -150,9 +123,7 @@ public partial class DiskMapPanel : UserControl
                 {
                     node.Items.Add(new TreeViewItem
                     {
-                        Header = OperatingSystem.IsWindows()
-                            ? "Acesso negado pelo Windows; tente executar como administrador"
-                            : "Acesso negado; libere a edição como root e reabra a pasta"
+                        Header = "Acesso negado; libere a edição como root e reabra a pasta"
                     });
                     return;
                 }

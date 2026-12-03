@@ -116,7 +116,7 @@ static void describe_open_error(
     }
 }
 
-int DE_CALL de_scan(
+int de_scan(
     de_disk_fn disk,
     de_partition_fn partition,
     void *user)
@@ -236,7 +236,7 @@ static void set_error(
     }
 }
 
-int DE_CALL de_file_info_get(
+int de_file_info_get(
     int fd,
     de_file_info *info,
     char *error,
@@ -263,7 +263,7 @@ int DE_CALL de_file_info_get(
 
 #define DE_FIEMAP_BATCH 128
 
-int DE_CALL de_file_extents(
+int de_file_extents(
     int fd,
     de_extent_fn emit,
     void *user,
@@ -322,7 +322,7 @@ int DE_CALL de_file_extents(
     return 0;
 }
 
-int DE_CALL de_btrfs_map(
+int de_btrfs_map(
     int fd,
     uint64_t logical,
     uint64_t *physical,

@@ -18,7 +18,6 @@ public partial class MenuAndToolbarView : UserControl
     public MenuAndToolbarView()
     {
         InitializeComponent();
-        ElevateMenu.IsVisible = !OperatingSystem.IsWindows();
     }
 
     internal event EventHandler? ScanPhysicalDisksRequested;

@@ -13,7 +13,7 @@ using System.Reflection;
 [assembly: System.Reflection.AssemblyCompanyAttribute("DiskEditor.App")]
 [assembly: System.Reflection.AssemblyConfigurationAttribute("Debug")]
 [assembly: System.Reflection.AssemblyFileVersionAttribute("1.0.0.0")]
-[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+27a75d9cf4a36ffb027ae7d39190cb5660f6d174")]
+[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+898e6662d6081e0f3d0bcde0d276662374afb372")]
 [assembly: System.Reflection.AssemblyProductAttribute("DiskEditor.App")]
 [assembly: System.Reflection.AssemblyTitleAttribute("DiskEditor.App")]
 [assembly: System.Reflection.AssemblyVersionAttribute("1.0.0.0")]

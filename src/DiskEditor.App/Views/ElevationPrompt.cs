@@ -14,7 +14,6 @@ internal static class ElevationPrompt
 {
     public static async Task<bool> EnsureAsync(Visual anchor, MainViewModel vm, string? reason = null, bool ask = true)
     {
-        if (!ElevatedAccess.IsSupported) return false;
         if (ElevatedAccess.IsActive) return true;
         if (TopLevel.GetTopLevel(anchor) is not Window owner) return false;
 
