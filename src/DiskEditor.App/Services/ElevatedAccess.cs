@@ -12,19 +12,17 @@ using Microsoft.Win32.SafeHandles;
 
 namespace DiskEditor.App.Services;
 
-/// <summary>Raised when a path needs root and the elevated helper is not running yet.</summary>
+/// <summary>Avisa que um caminho precisa de root e o auxiliar ainda não foi iniciado.</summary>
 internal sealed class ElevationRequiredException(string path, Exception inner)
     : UnauthorizedAccessException($"{path} exige root para gravação.", inner)
 {
     public string Path { get; } = path;
 }
 
+/// <summary>Uma entrada de pasta (nome e se é pasta) listada pelo auxiliar root.</summary>
 internal sealed record ElevatedEntry(string Name, bool IsDirectory);
 
-/// <summary>
-/// A root helper started with pkexec (or sudo) opens files, folders and devices and hands the open
-/// descriptor back over a Unix socket, so the interface keeps running as the user and still writes anywhere.
-/// </summary>
+/// <summary>Auxiliar root: sobe via pkexec ou sudo, abre o que o usuário não pode e devolve o descritor por um socket Unix.</summary>
 internal static class ElevatedAccess
 {
     public const string HelperFlag = "--elevated-helper";
@@ -34,12 +32,15 @@ internal static class ElevatedAccess
     private static Socket? _channel;
     private static Process? _process;
 
+    /// <summary>Diz se o acesso root está liberado nesta sessão.</summary>
     public static bool IsActive =>
         Environment.IsPrivilegedProcess || (_channel is { Connected: true } && _process is { HasExited: false });
 
+    /// <summary>Diz se o erro foi de permissão negada (EACCES ou EPERM).</summary>
     public static bool IsDenied(Exception ex) => ex is UnauthorizedAccessException ||
         (ex is IOException io && (io.HResult & 0xFFFF) is 1 or 13);
 
+    /// <summary>Inicia o auxiliar root: tenta o pkexec e, se não der, o sudo com a senha do modal.</summary>
     public static async Task<bool> StartAsync(Func<Task<string?>> askSudoPassword, CancellationToken token = default)
     {
         if (IsActive) return true;
@@ -60,6 +61,7 @@ internal static class ElevatedAccess
         throw new UnauthorizedAccessException("O sudo recusou a senha ou o usuário não está no grupo wheel/sudoers.");
     }
 
+    /// <summary>Cria o socket, roda pkexec/sudo com --elevated-helper e espera o auxiliar conectar.</summary>
     private static async Task<bool?> LaunchAsync(string? sudoPassword, CancellationToken token)
     {
         string directory = PrivateDirectory();
@@ -125,6 +127,7 @@ internal static class ElevatedAccess
         }
     }
 
+    /// <summary>Encerra o auxiliar root e fecha o socket.</summary>
     public static void Stop()
     {
         lock (Gate)
@@ -140,6 +143,7 @@ internal static class ElevatedAccess
         }
     }
 
+    /// <summary>Pede ao auxiliar para abrir um arquivo ou /dev e recebe o descritor pronto.</summary>
     public static SafeFileHandle Open(string path, out bool writable)
     {
         if (Environment.IsPrivilegedProcess)
@@ -172,6 +176,7 @@ internal static class ElevatedAccess
         }
     }
 
+    /// <summary>Pede ao auxiliar a lista de uma pasta protegida.</summary>
     public static List<ElevatedEntry> List(string path)
     {
         if (Environment.IsPrivilegedProcess)
@@ -199,15 +204,18 @@ internal static class ElevatedAccess
         }
     }
 
+    /// <summary>Devolve o socket do auxiliar ou avisa que ele foi encerrado.</summary>
     private static Socket RequireChannel()
     {
         if (_channel is { Connected: true } channel && _process is { HasExited: false }) return channel;
         throw new IOException("O auxiliar root foi encerrado. Libere a edição como root novamente.");
     }
 
+    /// <summary>Envia um pedido em JSON ao auxiliar.</summary>
     private static void SendRequest(Socket channel, HelperRequest request) =>
         channel.Send(JsonSerializer.SerializeToUtf8Bytes(request, Json));
 
+    /// <summary>Recebe uma resposta do auxiliar (e o descritor, se vier junto).</summary>
     private static (string Json, int Fd) Receive(Socket channel)
     {
         var buffer = new byte[MaxPacket];
@@ -220,6 +228,7 @@ internal static class ElevatedAccess
         return (Encoding.UTF8.GetString(buffer, 0, received), fd);
     }
 
+    /// <summary>Monta o comando que roda o próprio app como auxiliar (dotnet + DiskEditor.App.dll).</summary>
     private static (string Muxer, string Assembly) HelperCommand()
     {
         string assembly = typeof(ElevatedAccess).Assembly.Location;
@@ -235,6 +244,7 @@ internal static class ElevatedAccess
         return (muxer, assembly);
     }
 
+    /// <summary>Pasta privada do usuário onde fica o socket ($XDG_RUNTIME_DIR).</summary>
     private static string PrivateDirectory()
     {
         string? runtime = Environment.GetEnvironmentVariable("XDG_RUNTIME_DIR");
@@ -245,6 +255,7 @@ internal static class ElevatedAccess
         return directory;
     }
 
+    /// <summary>Laço do auxiliar (rodando como root): conecta no socket e atende open, list e btrfsmap.</summary>
     public static int RunHelper(string socketPath)
     {
         using var channel = new Socket(AddressFamily.Unix, SocketType.Seqpacket, ProtocolType.Unspecified);
@@ -271,6 +282,7 @@ internal static class ElevatedAccess
         }
     }
 
+    /// <summary>No auxiliar: abre o caminho e devolve o descritor por SCM_RIGHTS.</summary>
     private static void HelperOpen(Socket channel, string path)
     {
         SafeFileHandle? handle = null;
@@ -294,6 +306,7 @@ internal static class ElevatedAccess
         }
     }
 
+    /// <summary>No auxiliar: traduz um endereço lógico do btrfs (exige root).</summary>
     private static void HelperBtrfsMap(Socket channel, string path, long logical)
     {
         try
@@ -308,6 +321,7 @@ internal static class ElevatedAccess
         }
     }
 
+    /// <summary>Pede ao auxiliar a tradução de um endereço lógico do btrfs para a posição no disco.</summary>
     public static (long Physical, string Device) BtrfsMap(string path, long logical)
     {
         if (Environment.IsPrivilegedProcess)
@@ -328,6 +342,7 @@ internal static class ElevatedAccess
         }
     }
 
+    /// <summary>No auxiliar: lista uma pasta e responde em pacotes de 200 entradas.</summary>
     private static void HelperList(Socket channel, string path)
     {
         try
@@ -350,11 +365,14 @@ internal static class ElevatedAccess
         }
     }
 
+    /// <summary>No auxiliar: envia uma resposta em JSON, com descritor se houver.</summary>
     private static void Reply(Socket channel, HelperResponse response, int fd) =>
         SendWithFd(channel, JsonSerializer.SerializeToUtf8Bytes(response, Json), fd);
 
+    /// <summary>Pedido enviado ao auxiliar: operação, caminho e endereço lógico.</summary>
     private sealed record HelperRequest(string Op, string Path, long Logical = 0);
 
+    /// <summary>Resposta do auxiliar.</summary>
     private sealed record HelperResponse(bool Ok, string? Error, bool Writable = false,
         List<ElevatedEntry>? Entries = null, bool Done = false, long Physical = 0, string? Device = null);
 
@@ -363,6 +381,7 @@ internal static class ElevatedAccess
     private const int MsgCmsgCloexec = 0x40000000;
     private const int ControlSize = 24;
 
+    /// <summary>Estrutura iovec do Linux: um pedaço de memória para sendmsg e recvmsg.</summary>
     [StructLayout(LayoutKind.Sequential)]
     private struct IoVec
     {
@@ -370,6 +389,7 @@ internal static class ElevatedAccess
         public nuint Length;
     }
 
+    /// <summary>Estrutura msghdr do Linux: mensagem com dados e dados de controle.</summary>
     [StructLayout(LayoutKind.Sequential)]
     private struct MessageHeader
     {
@@ -382,15 +402,19 @@ internal static class ElevatedAccess
         public int Flags;
     }
 
+    /// <summary>Chamada sendmsg da libc: envia dados e descritores pelo socket.</summary>
     [DllImport("libc", SetLastError = true)]
     private static extern nint sendmsg(IntPtr socket, ref MessageHeader message, int flags);
 
+    /// <summary>Chamada recvmsg da libc: recebe dados e descritores pelo socket.</summary>
     [DllImport("libc", SetLastError = true)]
     private static extern nint recvmsg(IntPtr socket, ref MessageHeader message, int flags);
 
+    /// <summary>Chamada close da libc: fecha um descritor.</summary>
     [DllImport("libc", SetLastError = true)]
     private static extern int close(int fd);
 
+    /// <summary>Envia uma mensagem anexando um descritor (SCM_RIGHTS).</summary>
     private static unsafe void SendWithFd(Socket channel, byte[] payload, int fd)
     {
         byte* control = stackalloc byte[ControlSize];
@@ -413,6 +437,7 @@ internal static class ElevatedAccess
         }
     }
 
+    /// <summary>Recebe uma mensagem e extrai o descritor anexado, se houver.</summary>
     private static unsafe int ReceiveWithFd(Socket channel, byte[] buffer, out int fd)
     {
         fd = -1;

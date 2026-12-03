@@ -1,3 +1,4 @@
+<!-- Painel da direita: offset, LBA, valor, localização no disco e interpretação do byte. -->
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:DiskEditor.App.ViewModels"

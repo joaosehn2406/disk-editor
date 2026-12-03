@@ -8,6 +8,7 @@ using DiskEditor.App.ViewModels;
 
 namespace DiskEditor.App.Views;
 
+/// <summary>Janela principal: liga os menus, dispara a detecção de discos e trata o redimensionamento da janela sem moldura.</summary>
 public partial class MainWindow : Window
 {
     private static readonly Cursor HorizontalResizeCursor = new(StandardCursorType.SizeWestEast);
@@ -17,6 +18,7 @@ public partial class MainWindow : Window
     private static readonly Cursor SouthWestResizeCursor = new(StandardCursorType.BottomLeftCorner);
     private static readonly Cursor SouthEastResizeCursor = new(StandardCursorType.BottomRightCorner);
 
+    /// <summary>Monta a janela e liga os eventos dos menus (detectar discos, editar como root).</summary>
     public MainWindow()
     {
         InitializeComponent();
@@ -37,6 +39,7 @@ public partial class MainWindow : Window
         };
     }
 
+    /// <summary>Ao abrir a janela, já pergunta como detectar os discos.</summary>
     private async void OnOpened(object? sender, EventArgs e)
     {
         if (DataContext is not MainViewModel vm) return;
@@ -46,6 +49,7 @@ public partial class MainWindow : Window
 
     private bool _scanned;
 
+    /// <summary>Menu Ferramentas → Detectar discos físicos.</summary>
     private async Task RequestDiskScanAsync()
     {
         if (DataContext is not MainViewModel vm)
@@ -56,6 +60,7 @@ public partial class MainWindow : Window
         await ChooseAccessAndScanAsync(vm);
     }
 
+    /// <summary>Modal Discos locais: root, só usuário ou não detectar; depois detecta.</summary>
     private async Task ChooseAccessAndScanAsync(MainViewModel vm)
     {
         if (ElevatedAccess.IsActive)
@@ -107,6 +112,7 @@ public partial class MainWindow : Window
         await ScanDisksAsync(vm);
     }
 
+    /// <summary>Roda a detecção em segundo plano e mostra o resultado na árvore.</summary>
     private async Task ScanDisksAsync(MainViewModel vm)
     {
         _scanned = true;
@@ -131,6 +137,7 @@ public partial class MainWindow : Window
         }
     }
 
+    /// <summary>Começa a redimensionar quando o clique é na borda da janela.</summary>
     private void OnWindowFramePointerPressed(object? sender, PointerPressedEventArgs args)
     {
         if (WindowState != WindowState.Normal || !args.GetCurrentPoint(this).Properties.IsLeftButtonPressed)
@@ -146,6 +153,7 @@ public partial class MainWindow : Window
         }
     }
 
+    /// <summary>Troca o cursor ao passar pela borda da janela.</summary>
     private void OnWindowFramePointerMoved(object? sender, PointerEventArgs args)
     {
         WindowEdge? edge = WindowState == WindowState.Normal
@@ -162,11 +170,13 @@ public partial class MainWindow : Window
         };
     }
 
+    /// <summary>Volta o cursor ao normal.</summary>
     private void OnWindowFramePointerExited(object? sender, PointerEventArgs args)
     {
         WindowFrame.Cursor = Cursor.Default;
     }
 
+    /// <summary>Diz qual borda ou canto está sob o mouse.</summary>
     private WindowEdge? GetResizeEdge(Point position)
     {
         const double gripWidth = 5;

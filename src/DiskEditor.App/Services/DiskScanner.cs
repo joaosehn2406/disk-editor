@@ -6,11 +6,13 @@ using System.Text;
 
 namespace DiskEditor.App.Services;
 
+/// <summary>Uma partição encontrada: LBA inicial, tamanho em setores e tipo.</summary>
 internal sealed record PartitionInfo(
     ulong Start,
     ulong Length,
     string Type);
 
+/// <summary>Um disco encontrado: nome (/dev/...), tamanho, setor, erro e partições.</summary>
 internal sealed record DiskInfo(
     string Name,
     ulong Bytes,
@@ -18,12 +20,15 @@ internal sealed record DiskInfo(
     string Error,
     List<PartitionInfo> Partitions);
 
+/// <summary>Resultado da detecção: lista de discos e erro geral.</summary>
 internal sealed record ScanResult(
     List<DiskInfo> Disks,
     string Error);
 
+/// <summary>Ponte com o C para detectar discos: chama de_scan e de_parse e transforma os callbacks em listas.</summary>
 internal static class DiskScanner
 {
+    /// <summary>Cópia em C# da struct de_partition do diskengine.h.</summary>
     [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Ansi)]
     private struct NativePartition
     {
@@ -34,6 +39,7 @@ internal static class DiskScanner
         public string Type;
     }
 
+    /// <summary>Formato do callback que o C chama para cada disco.</summary>
     [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
     private delegate void DiskCallback(
         IntPtr user,
@@ -42,24 +48,29 @@ internal static class DiskScanner
         uint sector,
         [MarshalAs(UnmanagedType.LPUTF8Str)] string error);
 
+    /// <summary>Formato do callback que o C chama para cada partição.</summary>
     [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
     private delegate void PartitionCallback(
         IntPtr user,
         in NativePartition partition);
 
+    /// <summary>Formato da função de leitura que o parser usa para pedir setores.</summary>
     [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
     private delegate int ReadCallback(IntPtr context, ulong offset, IntPtr buffer, nuint length);
 
+    /// <summary>Função de_scan do libdiskengine.so (linux.c).</summary>
     [DllImport("diskengine", CallingConvention = CallingConvention.Cdecl)]
     private static extern int de_scan(
         DiskCallback disk,
         PartitionCallback partition,
         IntPtr user);
 
+    /// <summary>Função de_parse do libdiskengine.so (parser.c).</summary>
     [DllImport("diskengine", CallingConvention = CallingConvention.Cdecl)]
     private static extern int de_parse(ReadCallback read, IntPtr context, ulong bytes, uint sector,
         PartitionCallback partition, IntPtr user, [Out] byte[] error, nuint errorSize);
 
+    /// <summary>Relê a tabela de partições de um disco negado usando o descritor do auxiliar root.</summary>
     private static DiskInfo ParseElevated(DiskInfo disk)
     {
         Microsoft.Win32.SafeHandles.SafeFileHandle handle;
@@ -109,6 +120,7 @@ internal static class DiskScanner
         }
     }
 
+    /// <summary>Detecta todos os discos e partições do computador.</summary>
     public static ScanResult Scan()
     {
         var disks = new List<DiskInfo>();

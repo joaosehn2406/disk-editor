@@ -5,8 +5,10 @@ using System.Text;
 
 namespace DiskEditor.App.Services;
 
+/// <summary>Descobre onde cada partição está montada (/, /home, /boot...).</summary>
 internal static class VolumeLookup
 {
+    /// <summary>Devolve, para cada par (disco, início da partição), o dispositivo e os pontos de montagem.</summary>
     public static Dictionary<(string Disk, long Offset), List<string>> FindMountedVolumes()
     {
         var volumes = new Dictionary<(string, long), List<string>>();
@@ -14,6 +16,7 @@ internal static class VolumeLookup
         return volumes;
     }
 
+    /// <summary>Cruza /proc/self/mountinfo com o início de cada partição em /sys/block.</summary>
     private static void FindLinuxVolumes(Dictionary<(string Disk, long Offset), List<string>> volumes)
     {
         var mounts = new Dictionary<string, List<string>>(StringComparer.Ordinal);
@@ -66,6 +69,7 @@ internal static class VolumeLookup
         }
     }
 
+    /// <summary>Segue links (ex.: /dev/mapper/x) até o dispositivo real.</summary>
     private static string ResolveDevice(string path)
     {
         try
@@ -79,6 +83,7 @@ internal static class VolumeLookup
         }
     }
 
+    /// <summary>Desfaz os escapes do mountinfo (\040 vira espaço).</summary>
     private static string Unescape(string value)
     {
         if (!value.Contains('\\')) return value;

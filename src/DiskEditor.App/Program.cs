@@ -5,11 +5,10 @@ using Avalonia;
 
 namespace DiskEditor.App;
 
+/// <summary>Arquivo principal: é o primeiro código que roda quando o aplicativo abre.</summary>
 sealed class Program
 {
-    // Initialization code. Don't use any Avalonia, third-party APIs or any
-    // SynchronizationContext-reliant code before AppMain is called: things aren't initialized
-    // yet and stuff might break.
+    /// <summary>Começa aqui. Com --elevated-helper vira o auxiliar root (sem janela); senão abre a interface.</summary>
     [STAThread]
     public static int Main(string[] args)
     {
@@ -18,7 +17,7 @@ sealed class Program
         return BuildAvaloniaApp().StartWithClassicDesktopLifetime(args);
     }
 
-    // Avalonia configuration, don't remove; also used by visual designer.
+    /// <summary>Configura o Avalonia: detecta a plataforma, liga as ferramentas de depuração no modo Debug e o log.</summary>
     public static AppBuilder BuildAvaloniaApp()
         => AppBuilder.Configure<App>()
             .UsePlatformDetect()

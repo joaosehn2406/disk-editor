@@ -1,3 +1,7 @@
+// linux.c: a parte do motor que conversa com o kernel do Linux.
+// Lista os discos (/sys/block), lê tamanho e setor por ioctl, pede os extents de um arquivo (FIEMAP)
+// e traduz endereços do btrfs pela árvore de chunks.
+
 #define _GNU_SOURCE
 #include <dirent.h>
 #include <errno.h>
@@ -24,6 +28,7 @@ typedef struct {
     int failed;
 } collection;
 
+// Callback interno: guarda cada partição numa lista até o disco terminar de ser lido.
 static void collect(
     void *user,
     const de_partition *p)
@@ -44,6 +49,7 @@ static void collect(
     c->items[c->count++] = *p;
 }
 
+// Função de leitura entregue ao parser: pread no /dev aberto, repetindo até ler tudo.
 static int read_disk(
     void *ctx,
     uint64_t offset,
@@ -72,6 +78,7 @@ static int read_disk(
     return 1;
 }
 
+// Compara dois nomes de disco para ordenar a lista em ordem alfabética.
 static int compare_names(
     const void *a,
     const void *b)
@@ -79,6 +86,7 @@ static int compare_names(
     return strcmp(*(char *const *) a, *(char *const *) b);
 }
 
+// Lê um número de /sys/block/<disco>/<arquivo> (ex.: size).
 static uint64_t read_sys_number(
     const char *disk,
     const char *file)
@@ -99,6 +107,7 @@ static uint64_t read_sys_number(
     return (uint64_t) value;
 }
 
+// Monta a mensagem de erro de abertura do /dev (sem permissão ou outro erro).
 static void describe_open_error(
     char *err,
     size_t size,
@@ -116,6 +125,7 @@ static void describe_open_error(
     }
 }
 
+// Função pública: lista os discos, abre cada /dev, pega tamanho e setor e chama o parser.
 int de_scan(
     de_disk_fn disk,
     de_partition_fn partition,
@@ -225,6 +235,7 @@ int de_scan(
     return status;
 }
 
+// Escreve "prefixo: descrição do errno" no buffer de erro.
 static void set_error(
     char *error,
     size_t size,
@@ -236,6 +247,7 @@ static void set_error(
     }
 }
 
+// Função pública: diz em qual dispositivo (major:minor) e sistema de arquivos o arquivo está.
 int de_file_info_get(
     int fd,
     de_file_info *info,
@@ -261,8 +273,10 @@ int de_file_info_get(
     return 0;
 }
 
+// Quantos extents o FIEMAP devolve por chamada.
 #define DE_FIEMAP_BATCH 128
 
+// Função pública: pede ao kernel (FIEMAP) os extents do arquivo e entrega cada um por callback.
 int de_file_extents(
     int fd,
     de_extent_fn emit,
@@ -322,6 +336,7 @@ int de_file_extents(
     return 0;
 }
 
+// Função pública: acha na árvore de chunks do btrfs o chunk que contém o endereço lógico e calcula a posição no dispositivo.
 int de_btrfs_map(
     int fd,
     uint64_t logical,

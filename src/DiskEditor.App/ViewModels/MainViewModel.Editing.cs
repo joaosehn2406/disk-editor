@@ -7,8 +7,10 @@ using DiskEditor.App.Services;
 
 namespace DiskEditor.App.ViewModels;
 
+/// <summary>Parte do MainViewModel que edita um byte, no arquivo ou no disco.</summary>
 public sealed partial class MainViewModel
 {
+    /// <summary>Foto do setor antes da edição: serve para conferir que nada mudou antes de gravar.</summary>
     internal sealed record DiskBytePreview(string Name, int SectorSize, long Offset, byte[] Sector,
         PhysicalDisk? Device, FileStream? File)
     {
@@ -23,14 +25,17 @@ public sealed partial class MainViewModel
     [NotifyPropertyChangedFor(nameof(CanEditByte))]
     public partial bool IsBusy { get; set; }
 
+    /// <summary>O botão Editar só fica ativo quando há um arquivo ou disco aberto para gravação.</summary>
     public bool CanEditByte => !IsBusy && HasDocument && (_disk?.CanWrite == true || _file?.CanWrite == true);
 
+    /// <summary>Avisa a interface para reavaliar o modo da barra de status e o botão Editar.</summary>
     private void RefreshActions()
     {
         OnPropertyChanged(nameof(ModeText));
         OnPropertyChanged(nameof(CanEditByte));
     }
 
+    /// <summary>Passo 1 da edição: lê o setor (ou o trecho do arquivo) que contém o byte selecionado.</summary>
     internal Task<DiskBytePreview> PreviewDiskByteAsync()
     {
         if (!CanEditByte) throw new InvalidOperationException("Abra um disco ou arquivo com acesso de gravação para editar.");
@@ -45,6 +50,7 @@ public sealed partial class MainViewModel
         return Task.FromResult(new DiskBytePreview(DocumentName, sectorSize, offset, sector, device, file));
     }
 
+    /// <summary>Lê um trecho do arquivo direto do descritor, sem o cache do FileStream.</summary>
     private static byte[] ReadFileRange(FileStream file, long start, int count)
     {
         var buffer = new byte[Math.Max(0, count)];
@@ -58,6 +64,7 @@ public sealed partial class MainViewModel
         return total == buffer.Length ? buffer : buffer.AsSpan(0, total).ToArray();
     }
 
+    /// <summary>Grava 1 byte no arquivo: confere a prévia, grava, força o disco (fsync) e relê.</summary>
     private static byte[] ChangeFileByte(FileStream file, DiskBytePreview preview, byte value)
     {
         long start = preview.Offset - preview.ByteInSector;
@@ -73,6 +80,7 @@ public sealed partial class MainViewModel
         return verified;
     }
 
+    /// <summary>Passo 2 da edição: grava o novo valor, marca o byte como alterado e redesenha a tela.</summary>
     internal Task ApplyDiskByteAsync(DiskBytePreview preview, byte value)
     {
         if (!CanEditByte || _disk != preview.Device || _file != preview.File)

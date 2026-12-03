@@ -7,11 +7,13 @@ using Microsoft.Win32.SafeHandles;
 
 namespace DiskEditor.App.Services;
 
+/// <summary>Um pedaço contíguo do arquivo: posição no arquivo, posição no disco, tamanho e flags do FIEMAP.</summary>
 internal sealed record FileExtent(long Logical, long Physical, long Length, uint Flags);
 
+/// <summary>Uma partição ou disco: caminho, disco pai, início em bytes, tamanho e setor.</summary>
 internal sealed record BlockDevice(string Device, string Disk, long Start, long DiskBytes, int DiskSector, bool IsPartition);
 
-/// <summary>Where one byte of an open file lives on the disk.</summary>
+/// <summary>Onde um byte do arquivo está no disco: disco, offset, LBA, partição e avisos.</summary>
 internal sealed record DiskLocation(
     string Disk,
     long DiskOffset,
@@ -26,10 +28,7 @@ internal sealed record DiskLocation(
     public long Lba => DiskOffset / SectorSize;
 }
 
-/// <summary>
-/// Linux: maps offsets inside a file to absolute disk offsets. Uses FIEMAP for the extents and, on btrfs,
-/// the chunk tree (through the root helper) to turn the btrfs logical address into a device offset.
-/// </summary>
+/// <summary>Converte o offset dentro de um arquivo no offset e LBA do disco (FIEMAP + árvore de chunks do btrfs).</summary>
 internal sealed class FileLocator
 {
     private const uint ExtentLast = 0x1;
@@ -51,6 +50,7 @@ internal sealed class FileLocator
     public bool IsBtrfs { get; }
     public string? Error { get; }
 
+    /// <summary>Guarda o resultado já calculado para um arquivo.</summary>
     private FileLocator(string path, string fileSystem, bool btrfs, List<FileExtent> extents, BlockDevice? device, string? error)
     {
         _path = path;
@@ -61,6 +61,7 @@ internal sealed class FileLocator
         Error = error;
     }
 
+    /// <summary>Pergunta ao C o sistema de arquivos e os extents do arquivo aberto.</summary>
     public static FileLocator? TryCreate(SafeFileHandle handle, string path)
     {
         bool added = false;
@@ -101,6 +102,7 @@ internal sealed class FileLocator
         }
     }
 
+    /// <summary>Calcula onde o byte do arquivo está no disco, ou explica por que ele não tem setor próprio.</summary>
     public DiskLocation? Locate(long fileOffset, out string message)
     {
         if (Error is not null)
@@ -187,6 +189,7 @@ internal sealed class FileLocator
             deviceOffset, index + 1, _extents.Count, warning);
     }
 
+    /// <summary>A partir de /dev/xxx, descobre a partição, o disco e o início dela.</summary>
     public static BlockDevice? ResolveDevicePath(string devicePath)
     {
         if (string.IsNullOrEmpty(devicePath)) return null;
@@ -196,6 +199,7 @@ internal sealed class FileLocator
         return ResolveSysfs("/sys/class/block/" + Path.GetFileName(real));
     }
 
+    /// <summary>Lê em /sys o disco pai, o início da partição, o tamanho e o setor.</summary>
     public static BlockDevice? ResolveSysfs(string link)
     {
         try
@@ -218,9 +222,11 @@ internal sealed class FileLocator
         }
     }
 
+    /// <summary>Lê um número de um arquivo do /sys.</summary>
     private static long ReadLong(string file) =>
         File.Exists(file) && long.TryParse(File.ReadAllText(file).Trim(), out long value) ? value : 0;
 
+    /// <summary>Traduz o número mágico do statfs no nome do sistema de arquivos.</summary>
     private static string FileSystemName(ulong magic) => magic switch
     {
         0xEF53 => "ext4",
@@ -238,12 +244,14 @@ internal sealed class FileLocator
         _ => $"0x{magic:X}"
     };
 
+    /// <summary>Converte um texto em C (terminado em zero) para string.</summary>
     private static string Text(byte[] buffer)
     {
         int end = Array.IndexOf(buffer, (byte)0);
         return Encoding.UTF8.GetString(buffer, 0, end < 0 ? buffer.Length : end);
     }
 
+    /// <summary>Cópia em C# da struct de_file_info.</summary>
     [StructLayout(LayoutKind.Sequential)]
     private struct NativeFileInfo
     {
@@ -253,6 +261,7 @@ internal sealed class FileLocator
         public ulong Size;
     }
 
+    /// <summary>Cópia em C# da struct de_extent.</summary>
     [StructLayout(LayoutKind.Sequential)]
     private struct NativeExtent
     {
@@ -263,19 +272,24 @@ internal sealed class FileLocator
         public uint Reserved;
     }
 
+    /// <summary>Formato do callback que o C chama para cada extent.</summary>
     [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
     private delegate void ExtentCallback(IntPtr user, in NativeExtent extent);
 
+    /// <summary>Função de_file_info_get do libdiskengine.so (linux.c).</summary>
     [DllImport("diskengine", CallingConvention = CallingConvention.Cdecl)]
     private static extern int de_file_info_get(int fd, out NativeFileInfo info, [Out] byte[] error, nuint errorSize);
 
+    /// <summary>Função de_file_extents do libdiskengine.so (linux.c).</summary>
     [DllImport("diskengine", CallingConvention = CallingConvention.Cdecl)]
     private static extern int de_file_extents(int fd, ExtentCallback emit, IntPtr user, [Out] byte[] error, nuint errorSize);
 
+    /// <summary>Função de_btrfs_map do libdiskengine.so (linux.c).</summary>
     [DllImport("diskengine", CallingConvention = CallingConvention.Cdecl)]
     private static extern int de_btrfs_map(int fd, ulong logical, out ulong physical, out ulong devid,
         [Out] byte[] device, nuint deviceSize, [Out] byte[] error, nuint errorSize);
 
+    /// <summary>Chama de_btrfs_map no próprio processo (usado pelo auxiliar root).</summary>
     public static (long Physical, string Device) BtrfsMapLocal(SafeFileHandle handle, long logical)
     {
         bool added = false;

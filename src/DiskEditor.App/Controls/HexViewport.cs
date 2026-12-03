@@ -10,7 +10,7 @@ using DiskEditor.App.Utils;
 
 namespace DiskEditor.App.Controls;
 
-/// <summary>Renders a page of bytes without owning or changing document data.</summary>
+/// <summary>Desenha a área hex (offset, bytes em hex e ASCII) e trata clique, rolagem e teclado. Não altera dados.</summary>
 public sealed class HexViewport : Control
 {
     private const double FirstRowTop = HexViewportConstants.HeaderHeight + 3;
@@ -140,6 +140,7 @@ public sealed class HexViewport : Control
     private double _characterWidth = 8;
     private int OffsetColumnWidth => DocumentLength > uint.MaxValue ? 18 : 10;
 
+    /// <summary>Faz a área redesenhar quando bytes, seleção, posição ou cores mudam.</summary>
     static HexViewport()
     {
         AffectsRender<HexViewport>(
@@ -160,11 +161,13 @@ public sealed class HexViewport : Control
             GridLineBrushProperty);
     }
 
+    /// <summary>Permite receber foco para usar o teclado.</summary>
     public HexViewport()
     {
         Focusable = true;
     }
 
+    /// <summary>Desenha o cabeçalho, a coluna Offset, os bytes em hex e o ASCII, destacando a seleção e os bytes alterados.</summary>
     public override void Render(DrawingContext context)
     {
         base.Render(context);
@@ -243,6 +246,7 @@ public sealed class HexViewport : Control
         }
     }
 
+    /// <summary>Clique: descobre qual byte foi clicado (no hex ou no ASCII) e seleciona.</summary>
     protected override void OnPointerPressed(PointerPressedEventArgs args)
     {
         base.OnPointerPressed(args);
@@ -291,6 +295,7 @@ public sealed class HexViewport : Control
         args.Handled = true;
     }
 
+    /// <summary>Roda do mouse: rola a área hex 3 linhas por vez.</summary>
     protected override void OnPointerWheelChanged(PointerWheelEventArgs args)
     {
         base.OnPointerWheelChanged(args);
@@ -307,6 +312,7 @@ public sealed class HexViewport : Control
         args.Handled = true;
     }
 
+    /// <summary>Setas, PageUp/PageDown e Home/End: movem a seleção.</summary>
     protected override void OnKeyDown(KeyEventArgs args)
     {
         base.OnKeyDown(args);
@@ -343,6 +349,7 @@ public sealed class HexViewport : Control
         args.Handled = true;
     }
 
+    /// <summary>Seleciona um byte e rola a tela se ele estiver fora da área visível.</summary>
     private void SelectByte(long offset)
     {
         long selectedOffset = Math.Clamp(offset, 0, DocumentLength - 1);
@@ -359,6 +366,7 @@ public sealed class HexViewport : Control
         }
     }
 
+    /// <summary>Prepara um texto na fonte monoespaçada para desenhar.</summary>
     private FormattedText CreateText(string value, IBrush brush)
     {
         return new FormattedText(
@@ -370,11 +378,13 @@ public sealed class HexViewport : Control
             brush);
     }
 
+    /// <summary>Posição horizontal de um byte na área hex (com o espaço do meio).</summary>
     private double HexColumnPosition(int columnIndex)
     {
         return (columnIndex * 3 + (columnIndex >= 8 ? 2 : 0)) * _characterWidth;
     }
 
+    /// <summary>Quantas linhas cabem na tela.</summary>
     private int VisibleRowCount()
     {
         return Math.Max(
@@ -382,6 +392,7 @@ public sealed class HexViewport : Control
             (int)Math.Floor((Bounds.Height - FirstRowTop - 2) / HexViewportConstants.RowHeight));
     }
 
+    /// <summary>Byte como caractere ASCII, ou ponto se não for imprimível.</summary>
     private static char ToPrintableCharacter(byte value)
     {
         return value is >= 32 and <= 126 ? (char)value : '·';

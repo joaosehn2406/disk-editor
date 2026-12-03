@@ -1,5 +1,6 @@
 ﻿namespace DiskEditor.App.Utils;
 
+/// <summary>Medidas fixas da área hex: 16 bytes por linha, tamanho da fonte e espaçamentos.</summary>
 public static class HexViewportConstants
 {
     public const int BytesPerRow = 16;

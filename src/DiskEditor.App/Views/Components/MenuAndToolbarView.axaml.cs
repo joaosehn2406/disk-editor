@@ -11,27 +11,36 @@ using DiskEditor.App.Views;
 
 namespace DiskEditor.App.Views.Components;
 
+/// <summary>Menus e barras de ferramentas: abrir, editar, campos de Offset e LBA e navegação por setor.</summary>
 public partial class MenuAndToolbarView : UserControl
 {
     private bool _editingByte;
 
+    /// <summary>Carrega o layout dos menus.</summary>
     public MenuAndToolbarView()
     {
         InitializeComponent();
     }
 
     internal event EventHandler? ScanPhysicalDisksRequested;
+    /// <summary>Menu Detectar discos físicos: avisa a janela.</summary>
     private void OnScanPhysicalDisks(object? sender, RoutedEventArgs e) =>
         ScanPhysicalDisksRequested?.Invoke(this, EventArgs.Empty);
 
     internal event EventHandler? ElevateRequested;
+    /// <summary>Menu Editar tudo como root: avisa a janela.</summary>
     private void OnElevate(object? sender, RoutedEventArgs e) => ElevateRequested?.Invoke(this, EventArgs.Empty);
 
+    /// <summary>Botão Ir do campo Offset.</summary>
     private void OnGoOffset(object? sender, RoutedEventArgs e) => (DataContext as MainViewModel)?.GoToInput(false);
+    /// <summary>Botão Ir do campo LBA.</summary>
     private void OnGoLba(object? sender, RoutedEventArgs e) => (DataContext as MainViewModel)?.GoToInput(true);
+    /// <summary>Botão ◀ Setor.</summary>
     private void OnPreviousSector(object? sender, RoutedEventArgs e) => (DataContext as MainViewModel)?.MoveSector(-1);
+    /// <summary>Botão Setor ▶.</summary>
     private void OnNextSector(object? sender, RoutedEventArgs e) => (DataContext as MainViewModel)?.MoveSector(1);
 
+    /// <summary>Botão Editar: mostra a prévia, pede o novo valor em hex e grava.</summary>
     private async void OnEditDiskByte(object? sender, RoutedEventArgs e)
     {
         if (_editingByte || DataContext is not MainViewModel vm || TopLevel.GetTopLevel(this) is not Window owner)
@@ -79,6 +88,7 @@ public partial class MenuAndToolbarView : UserControl
         finally { _editingByte = false; }
     }
 
+    /// <summary>Confere se o texto é um byte em hex (2 dígitos).</summary>
     private static bool TryReadByte(string? text, out byte value)
     {
         value = 0;
@@ -86,6 +96,7 @@ public partial class MenuAndToolbarView : UserControl
             CultureInfo.InvariantCulture, out value);
     }
 
+    /// <summary>Mostra um erro num modal e na barra de status.</summary>
     private async Task ShowErrorAsync(MainViewModel vm, Exception error, string title)
     {
         vm.StatusText = error.Message.Split('\n')[0];
@@ -109,6 +120,7 @@ public partial class MenuAndToolbarView : UserControl
         await dialog.ShowDialog(owner);
     }
 
+    /// <summary>Arquivo → Abrir: escolhe um arquivo e abre (pedindo root se preciso).</summary>
     private async void OnOpen(object? sender, RoutedEventArgs e)
     {
         if (TopLevel.GetTopLevel(this) is not { } top || DataContext is not MainViewModel vm)

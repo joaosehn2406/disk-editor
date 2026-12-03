@@ -9,9 +9,10 @@ using DiskEditor.App.ViewModels;
 
 namespace DiskEditor.App.Views;
 
-/// <summary>Asks once per session to edit everything as root and starts the elevated helper.</summary>
+/// <summary>Modais do acesso root: pergunta se pode editar tudo como root e pede a senha do sudo.</summary>
 internal static class ElevationPrompt
 {
+    /// <summary>Garante o root: pergunta (se preciso), inicia o auxiliar e atualiza a barra de status.</summary>
     public static async Task<bool> EnsureAsync(Visual anchor, MainViewModel vm, string? reason = null, bool ask = true)
     {
         if (ElevatedAccess.IsActive) return true;
@@ -44,6 +45,7 @@ internal static class ElevationPrompt
         }
     }
 
+    /// <summary>Tenta abrir algo; se exigir root, pede permissão e tenta de novo (ou abre só para leitura).</summary>
     public static async Task OpenAsync(Visual anchor, MainViewModel vm, Action<bool> open)
     {
         try
@@ -57,6 +59,7 @@ internal static class ElevationPrompt
         }
     }
 
+    /// <summary>Modal simples de sim ou não.</summary>
     public static async Task<bool> ConfirmAsync(Window owner, string title, string text, string yesText, string noText)
     {
         var dialog = new Window
@@ -84,6 +87,7 @@ internal static class ElevationPrompt
         return await dialog.ShowDialog<bool>(owner);
     }
 
+    /// <summary>Modal que pede a senha do sudo (usado quando não há pkexec).</summary>
     private static async Task<string?> AskPasswordAsync(Window owner)
     {
         var dialog = new Window

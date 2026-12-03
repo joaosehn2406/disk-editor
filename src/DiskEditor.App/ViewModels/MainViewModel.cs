@@ -10,7 +10,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 
 namespace DiskEditor.App.ViewModels;
 
-/// <summary>Estado da fonte de dados e da navegação do editor.</summary>
+/// <summary>O cérebro do editor: guarda o que está aberto (arquivo ou disco), a posição selecionada e os bytes visíveis, e decide o que dá para fazer.</summary>
 public sealed partial class MainViewModel : ViewModelBase
 {
     private FileStream? _file;
@@ -105,6 +105,7 @@ public sealed partial class MainViewModel : ViewModelBase
     [ObservableProperty]
     public partial string OffsetInput { get; set; } = "0x0";
 
+    /// <summary>Botões Ir: navega pelo campo Offset (início da linha) ou pelo campo LBA (início do setor).</summary>
     public void GoToInput(bool lba)
     {
         if (!lba)
@@ -125,6 +126,7 @@ public sealed partial class MainViewModel : ViewModelBase
         NavigateTo(value * LogicalSectorSize);
     }
 
+    /// <summary>Lê o campo Offset em hexadecimal e seleciona o primeiro byte da linha que contém esse endereço.</summary>
     private void GoToRow()
     {
         if (!TryParseHexOffset(OffsetInput, out long value) || !HasDocument || DocumentLength == 0 || value >= DocumentLength)
@@ -139,6 +141,7 @@ public sealed partial class MainViewModel : ViewModelBase
             : $"Linha 0x{row:X8} (início da linha que contém 0x{value:X})";
     }
 
+    /// <summary>Converte o texto do campo Offset (000000B0, 0xB2 ou B2h) em número.</summary>
     internal static bool TryParseHexOffset(string? text, out long value)
     {
         value = 0;
@@ -150,6 +153,7 @@ public sealed partial class MainViewModel : ViewModelBase
                value >= 0;
     }
 
+    /// <summary>Botões ◀ Setor e Setor ▶: anda um setor para trás ou para frente.</summary>
     public void MoveSector(int direction)
     {
         if (!HasDocument || DocumentLength == 0) return;
@@ -158,6 +162,7 @@ public sealed partial class MainViewModel : ViewModelBase
         NavigateTo(lba * LogicalSectorSize);
     }
 
+    /// <summary>Seleciona um byte e rola a área hex até a linha dele.</summary>
     private void NavigateTo(long offset)
     {
         ViewportStartOffset = offset / 16 * 16;
@@ -167,12 +172,14 @@ public sealed partial class MainViewModel : ViewModelBase
 
     public bool IsRootActive => ElevatedAccess.IsActive;
 
+    /// <summary>Avisa a interface que o acesso root mudou e recalcula a localização no disco.</summary>
     public void RefreshElevation()
     {
         OnPropertyChanged(nameof(IsRootActive));
         UpdateDiskLocation();
     }
 
+    /// <summary>Recalcula os extents do arquivo aberto (onde cada pedaço dele está no disco).</summary>
     private void RefreshFileLocator()
     {
         _fileLocator = _file is not null && _filePath is not null
@@ -181,6 +188,7 @@ public sealed partial class MainViewModel : ViewModelBase
         OnPropertyChanged(nameof(HasDiskLocationInfo));
     }
 
+    /// <summary>Preenche a seção Localização no disco do inspetor para o byte selecionado.</summary>
     private void UpdateDiskLocation()
     {
         _diskLocation = null;
@@ -205,6 +213,7 @@ public sealed partial class MainViewModel : ViewModelBase
         OnPropertyChanged(nameof(HasDiskLocationInfo));
     }
 
+    /// <summary>Botão Ir para o setor no disco: abre o disco e seleciona o byte onde o arquivo está.</summary>
     internal void OpenDiskAt(DiskLocation location, bool allowReadOnly)
     {
         var disk = new DiskInfo(location.Disk, (ulong)location.DiskBytes, (uint)location.SectorSize, string.Empty, []);
@@ -215,6 +224,7 @@ public sealed partial class MainViewModel : ViewModelBase
         StatusText = $"{origin} @ 0x{fileOffset:X} → {location.Disk} LBA {location.Lba}, byte {location.DiskOffset % location.SectorSize}";
     }
 
+    /// <summary>Abre um disco ou partição (/dev/...) para leitura e gravação e pula para o LBA pedido.</summary>
     internal void OpenDisk(DiskInfo disk, ulong lba = 0, bool allowReadOnly = false)
     {
         if (ResolveDevicePath(disk.Name) is not { } path ||
@@ -238,9 +248,11 @@ public sealed partial class MainViewModel : ViewModelBase
         RefreshActions();
     }
 
+    /// <summary>Confere que o nome do disco é um caminho /dev/...</summary>
     private static string? ResolveDevicePath(string name) =>
         name.StartsWith("/dev/", StringComparison.Ordinal) ? name : null;
 
+    /// <summary>Fecha o arquivo ou disco aberto e limpa a tela.</summary>
     public void CloseDocument()
     {
         _file?.Dispose();
@@ -270,6 +282,7 @@ public sealed partial class MainViewModel : ViewModelBase
     [ObservableProperty]
     public partial byte[] VisibleBytes { get; set; } = [];
 
+    /// <summary>Abre um arquivo para leitura e gravação; se o sistema negar, pede root (ou abre só para leitura).</summary>
     public void OpenFile(string path, bool allowReadOnly = false)
     {
         FileStream file;
@@ -319,9 +332,12 @@ public sealed partial class MainViewModel : ViewModelBase
             : "Arquivo aberto em somente leitura: " + writeError;
     }
 
+    /// <summary>Quando a área hex rola, carrega a nova página de bytes.</summary>
     partial void OnViewportStartOffsetChanged(long value) => LoadPage();
+    /// <summary>Quando a seleção muda, atualiza o inspetor.</summary>
     partial void OnSelectedOffsetChanged(long value) => UpdateInspector();
 
+    /// <summary>Atualiza o inspetor: offset, LBA, valor do byte e localização no disco.</summary>
     private void UpdateInspector()
     {
         OnPropertyChanged(nameof(SelectionOffsetText));
@@ -365,6 +381,7 @@ public sealed partial class MainViewModel : ViewModelBase
         }
     }
 
+    /// <summary>Mostra o byte selecionado como hex, binário, ASCII e inteiros de 8 a 64 bits.</summary>
     private void ShowInspectorValues(ReadOnlySpan<byte> buffer)
     {
         if (buffer.IsEmpty) return;
@@ -396,6 +413,7 @@ public sealed partial class MainViewModel : ViewModelBase
         InterpretationText = result.ToString().TrimEnd();
     }
 
+    /// <summary>Lê até 64 KiB a partir do topo da tela para a área hex desenhar.</summary>
     private void LoadPage()
     {
         if (_file is null && _disk is null)

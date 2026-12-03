@@ -1,8 +1,12 @@
+// parser.c: interpreta a tabela de partições (MBR, EBR e GPT) a partir dos bytes do disco.
+// Não abre nada: lê os setores pela função de leitura que recebe e devolve cada partição por callback.
+
 #include "diskengine.h"
 #include <stdlib.h>
 #include <stdio.h>
 #include <string.h>
 
+// Lê um inteiro de 32 bits little-endian (byte menos significativo primeiro).
 static uint32_t u32(const unsigned char *p)
 {
     return (uint32_t) p[0] |
@@ -11,11 +15,13 @@ static uint32_t u32(const unsigned char *p)
            (uint32_t) p[3] << 24;
 }
 
+// Lê um inteiro de 64 bits little-endian.
 static uint64_t u64(const unsigned char *p)
 {
     return (uint64_t) u32(p) | (uint64_t) u32(p + 4) << 32;
 }
 
+// Calcula o CRC32 que o GPT usa para saber se o cabeçalho e a tabela não estão corrompidos.
 static uint32_t crc32(
     const unsigned char *p,
     size_t n)
@@ -34,6 +40,7 @@ static uint32_t crc32(
     return ~c;
 }
 
+// Escreve a mensagem de erro e devolve -1.
 static int fail(
     char *e,
     size_t n,
@@ -46,11 +53,13 @@ static int fail(
     return -1;
 }
 
+// Diz se o tipo MBR é de partição estendida (0x05, 0x0F, 0x85), que guarda partições lógicas.
 static int extended(unsigned t)
 {
     return t == 0x05 || t == 0x0f || t == 0x85;
 }
 
+// Confere se a faixa que começa em start e tem len setores cabe dentro do disco.
 static int range(
     uint64_t start,
     uint64_t len,
@@ -59,6 +68,7 @@ static int range(
     return len && start < total && len <= total - start;
 }
 
+// Lê um setor inteiro pelo número (LBA) usando a função de leitura recebida.
 static int sector_read(
     de_read_fn rd,
     void *ctx,
@@ -69,6 +79,7 @@ static int sector_read(
     return rd(ctx, lba * (uint64_t) ss, buf, ss);
 }
 
+// Monta um de_partition e entrega pelo callback.
 static void output(
     de_partition_fn emit,
     void *user,
@@ -84,6 +95,7 @@ static void output(
     emit(user, &p);
 }
 
+// Lê o GPT: cabeçalho no LBA 1 ("EFI PART" + CRC32) e depois a tabela de entradas (+ CRC32).
 static int gpt(
     de_read_fn rd,
     void *ctx,
@@ -235,6 +247,7 @@ done:
     return rc;
 }
 
+// Função pública: lê o LBA 0, confere 55 AA e decide entre GPT (tipo 0xEE) e MBR com cadeia de EBRs.
 int de_parse(
     de_read_fn rd,
     void *ctx,

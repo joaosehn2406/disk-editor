@@ -10,10 +10,13 @@ using DiskEditor.App.Views;
 
 namespace DiskEditor.App.Views.Components;
 
+/// <summary>Árvore da esquerda: discos, partições, pastas e arquivos.</summary>
 public partial class DiskMapPanel : UserControl
 {
+    /// <summary>Carrega o layout do painel.</summary>
     public DiskMapPanel() => InitializeComponent();
 
+    /// <summary>Monta a árvore com o resultado da detecção.</summary>
     internal void ShowDisks(ScanResult result)
     {
         var volumes = VolumeLookup.FindMountedVolumes();
@@ -48,6 +51,7 @@ public partial class DiskMapPanel : UserControl
         }
     }
 
+    /// <summary>Cria o nó de uma partição com dispositivo, tipo, montagem e pastas.</summary>
     private TreeViewItem CreatePartition(DiskInfo disk, PartitionInfo part, int i, List<string>? roots)
     {
         string device = roots is [var first, ..] ? first : $"partição {i + 1}";
@@ -66,6 +70,7 @@ public partial class DiskMapPanel : UserControl
         return partitionNode;
     }
 
+    /// <summary>Traduz o tipo da partição (GUID do GPT ou código MBR) em um nome legível.</summary>
     private static string DescribeLinuxType(string type)
     {
         string upper = type.ToUpperInvariant();
@@ -87,12 +92,13 @@ public partial class DiskMapPanel : UserControl
         };
     }
 
+    /// <summary>Duplo clique no nó abre o disco naquele LBA.</summary>
     private void BindDisk(TreeViewItem node, DiskInfo disk, ulong lba)
     {
         if (ToolTip.GetTip(node) is null) ToolTip.SetTip(node, "Duplo clique abre os setores do disco para edição");
         node.DoubleTapped += async (_, e) =>
         {
-            // Ignore events bubbled from a nested partition, directory or file.
+            // Ignora cliques que vieram de um nó filho (partição, pasta ou arquivo).
             if (e.Handled || !node.IsSelected || DataContext is not MainViewModel vm) return;
             e.Handled = true;
             try { await ElevationPrompt.OpenAsync(this, vm, readOnly => vm.OpenDisk(disk, lba, readOnly)); }
@@ -104,6 +110,7 @@ public partial class DiskMapPanel : UserControl
         };
     }
 
+    /// <summary>Cria o nó de uma pasta, que lista o conteúdo quando é expandida.</summary>
     private TreeViewItem CreateDirectory(string label, string path)
     {
         var node = new TreeViewItem { Header = "📁 " + label };
@@ -147,6 +154,7 @@ public partial class DiskMapPanel : UserControl
         return node;
     }
 
+    /// <summary>Lista uma pasta; se for negada, pede root e lista pelo auxiliar.</summary>
     private async System.Threading.Tasks.Task<List<ElevatedEntry>?> ListDirectoryAsync(string path)
     {
         try
@@ -164,6 +172,7 @@ public partial class DiskMapPanel : UserControl
         }
     }
 
+    /// <summary>Cria o nó de um arquivo; duplo clique abre para edição.</summary>
     private TreeViewItem CreateFile(string name, string file)
     {
         var item = new TreeViewItem { Header = "📄 " + name };

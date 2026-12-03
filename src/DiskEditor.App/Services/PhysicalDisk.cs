@@ -5,7 +5,7 @@ using Microsoft.Win32.SafeHandles;
 
 namespace DiskEditor.App.Services;
 
-/// <summary>Accesses whole logical sectors of a Linux block device (/dev/...).</summary>
+/// <summary>Acesso bruto a um disco (/dev/...): lê e grava setores inteiros.</summary>
 internal sealed class PhysicalDisk : IDisposable
 {
     private readonly SafeFileHandle _handle;
@@ -15,6 +15,7 @@ internal sealed class PhysicalDisk : IDisposable
     public string? WriteOpenError { get; }
     public bool IsElevated { get; }
 
+    /// <summary>Abre o disco para leitura e gravação (pelo auxiliar root, se o acesso for negado).</summary>
     public PhysicalDisk(string path, long length, int sectorSize, bool allowReadOnly = false)
     {
         if (sectorSize < 512 || sectorSize > 65536 || (sectorSize & (sectorSize - 1)) != 0 || length < sectorSize || length % sectorSize != 0)
@@ -26,6 +27,7 @@ internal sealed class PhysicalDisk : IDisposable
         IsElevated = elevated;
     }
 
+    /// <summary>Lê bytes a partir de um offset, alinhando a leitura em setores inteiros.</summary>
     public byte[] Read(long offset, int count)
     {
         if (offset < 0 || offset >= Length || count < 0)
@@ -38,6 +40,7 @@ internal sealed class PhysicalDisk : IDisposable
         return buffer.AsSpan(skip, count).ToArray();
     }
 
+    /// <summary>Troca 1 byte: confere a prévia, grava o setor, força o disco e relê para verificar.</summary>
     public byte[] ChangeByte(long offset, byte[] preview, byte value)
     {
         if (WriteOpenError is { } openError) throw new UnauthorizedAccessException(openError);
@@ -56,6 +59,7 @@ internal sealed class PhysicalDisk : IDisposable
         return VerifyWrite(start, sector, lba);
     }
 
+    /// <summary>Grava o setor inteiro (pwrite) e força a saída do cache para o disco (fsync).</summary>
     private void WriteSector(long start, byte[] sector, long lba)
     {
         try
@@ -76,6 +80,7 @@ internal sealed class PhysicalDisk : IDisposable
         }
     }
 
+    /// <summary>Relê o setor e confere que o disco guardou o que foi gravado.</summary>
     private byte[] VerifyWrite(long start, byte[] sector, long lba)
     {
         byte[] verified;
@@ -93,6 +98,7 @@ internal sealed class PhysicalDisk : IDisposable
         return verified;
     }
 
+    /// <summary>Lê setores inteiros do disco.</summary>
     private byte[] ReadSectors(long start, int size)
     {
         var buffer = new byte[size];
@@ -101,8 +107,10 @@ internal sealed class PhysicalDisk : IDisposable
         return buffer;
     }
 
+    /// <summary>Fecha o disco.</summary>
     public void Dispose() => _handle.Dispose();
 
+    /// <summary>Tenta abrir o /dev para gravação; se negado, usa o auxiliar root ou abre só para leitura.</summary>
     private static SafeFileHandle OpenDevice(string path, bool allowReadOnly, out string? writeError, out bool elevated)
     {
         writeError = null;
@@ -134,6 +142,7 @@ internal sealed class PhysicalDisk : IDisposable
         }
     }
 
+    /// <summary>Chamada fsync da libc: força a gravação a sair do cache e ir para o disco.</summary>
     [DllImport("libc", SetLastError = true)]
     private static extern int fsync(SafeFileHandle handle);
 }
