@@ -24,7 +24,7 @@
             PointerExited="OnWindowFramePointerExited">
         <Grid RowDefinitions="29,Auto,*,Auto">
             <components:WindowTitleBarView x:Name="WindowTitleBar" Grid.Row="0" />
-            <components:MenuAndToolbarView Grid.Row="1" />
+            <components:MenuAndToolbarView x:Name="EditorMenu" Grid.Row="1" />
             <Grid x:Name="BodyGrid" Grid.Row="2" ColumnDefinitions="250,5,*">
             <Grid Grid.Column="0" RowDefinitions="*,5,*">
                 <components:DiskMapPanel x:Name="DiskPanel" Grid.Row="0" />

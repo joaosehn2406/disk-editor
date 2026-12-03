@@ -21,7 +21,9 @@ public partial class MainWindow : Window
     {
         InitializeComponent();
         Closed += (_, _) => (DataContext as MainViewModel)?.CloseDocument();
-        Opened += async (_, _) => await RequestDiskScanAsync();
+        Closing += OnClosing;
+        Opened += OnOpened;
+        EditorMenu.ScanPhysicalDisksRequested += async (_, _) => await RequestDiskScanAsync();
         PropertyChanged += (_, args) =>
         {
             if (args.Property == WindowStateProperty)
@@ -29,6 +31,40 @@ public partial class MainWindow : Window
                 WindowTitleBar.UpdateWindowState(WindowState);
             }
         };
+    }
+
+    private async void OnOpened(object? sender, EventArgs e)
+    {
+        if (DataContext is not MainViewModel vm) return;
+        vm.PropertyChanged += (_, args) =>
+        {
+            if (args.PropertyName == nameof(MainViewModel.VirtualMap))
+                DiskPanel.ShowVirtualDisk(vm.VirtualMap);
+        };
+        if (Array.IndexOf(Environment.GetCommandLineArgs(), "--discos-fisicos") >= 0)
+        {
+            vm.MapDescription = "Use Ferramentas → Detectar discos físicos.";
+            return;
+        }
+        try { await vm.OpenVmAsync("tcg,thread=multi"); }
+        catch (Exception ex)
+        {
+            vm.MapDescription = "Falha ao abrir a VM. Use o menu VM para tentar novamente.";
+            vm.StatusText = ex.Message.Split('\n')[0];
+        }
+    }
+
+    private async void OnClosing(object? sender, WindowClosingEventArgs e)
+    {
+        if (DataContext is not MainViewModel vm || (!vm.HasVmSession && !vm.IsVmBusy)) return;
+        e.Cancel = true;
+        if (vm.IsVmBusy) return;
+        try
+        {
+            await vm.ShutdownVmAsync();
+            Close();
+        }
+        catch (Exception ex) { vm.StatusText = "Falha ao solicitar desligamento: " + ex.Message; }
     }
 
     private async Task RequestDiskScanAsync()
@@ -73,7 +109,7 @@ public partial class MainWindow : Window
             {
                 new TextBlock
                 {
-                    Text = "Permitir a detecção e leitura de discos físicos? Você poderá abrir discos e navegar pelos setores em somente leitura.",
+                    Text = "Permitir a detecção de discos físicos deste computador?",
                     TextWrapping = Avalonia.Media.TextWrapping.Wrap
                 },
                 buttons
@@ -85,11 +121,9 @@ public partial class MainWindow : Window
 
         if (!await prompt.ShowDialog<bool>(this))
         {
-            vm.MapDescription = "Detecção de discos não autorizada.";
             return;
         }
 
-        vm.MapDescription = "Detectando discos…";
         vm.StatusText = "Detectando discos…";
 
         try
@@ -97,17 +131,15 @@ public partial class MainWindow : Window
             var result = await Task.Run(DiskScanner.Scan);
 
             DiskPanel.ShowDisks(result);
-            vm.MapDescription = result.Error.Length > 0
+            vm.StatusText = result.Error.Length > 0
                 ? result.Error
                 : result.Disks.Count == 0
-                    ? "Nenhum disco encontrado."
-                    : string.Empty;
-            vm.StatusText = "Detecção concluída";
+                    ? "Nenhum disco físico encontrado."
+                    : "Discos físicos listados.";
         }
         catch (Exception ex)
         {
-            vm.MapDescription = $"Falha na detecção: {ex.Message}";
-            vm.StatusText = "Falha na detecção";
+            vm.StatusText = $"Falha na detecção: {ex.Message}";
         }
     }
 

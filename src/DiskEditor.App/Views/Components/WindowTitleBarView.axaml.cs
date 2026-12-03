@@ -1,6 +1,7 @@
 ﻿using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Interactivity;
+using System;
 
 namespace DiskEditor.App.Views.Components;
 
@@ -9,6 +10,10 @@ public partial class WindowTitleBarView : UserControl
     public WindowTitleBarView()
     {
         InitializeComponent();
+        var assembly = typeof(WindowTitleBarView).Assembly;
+        string buildId = assembly.ManifestModule.ModuleVersionId.ToString("N");
+        TitleLabel.Text = $"File Crispr · compilação {buildId[..8]}";
+        ToolTip.SetTip(TitleLabel, $"Compilação {buildId}\nExecutável {Environment.ProcessPath ?? assembly.Location}");
     }
 
     public void UpdateWindowState(WindowState state)

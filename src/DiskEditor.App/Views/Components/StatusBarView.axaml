@@ -3,11 +3,14 @@
              xmlns:vm="using:DiskEditor.App.ViewModels"
              x:Class="DiskEditor.App.Views.Components.StatusBarView"
              x:DataType="vm:MainViewModel">
-    <Border Height="25" Background="{StaticResource BrushControlSurface}"
-            BorderBrush="{StaticResource BrushHighlight}" BorderThickness="0,1,0,0">
-        <Grid ColumnDefinitions="125,*,120,115,125" Margin="2,2">
+    <Grid RowDefinitions="Auto,25" Background="{StaticResource BrushControlSurface}">
+        <TextBlock Text="{Binding PhysicalWriteOpenError}" IsVisible="{Binding HasPhysicalWriteOpenError}"
+                   Margin="7,4" TextWrapping="Wrap" />
+        <Border Grid.Row="1" BorderBrush="{StaticResource BrushHighlight}" BorderThickness="0,1,0,0" />
+        <Grid Grid.Row="1" ColumnDefinitions="125,*,120,115,Auto" Margin="2,2">
             <Border Grid.Column="0" BorderBrush="{StaticResource BrushBorder}" BorderThickness="0,0,1,0">
-                <TextBlock Text="{Binding StatusText}" Margin="5,2" TextTrimming="CharacterEllipsis" />
+                <TextBlock Text="{Binding StatusText}" ToolTip.Tip="{Binding StatusText}"
+                           Margin="5,2" TextTrimming="CharacterEllipsis" />
             </Border>
             <Border Grid.Column="1" BorderBrush="{StaticResource BrushBorder}" BorderThickness="0,0,1,0">
                 <Grid ColumnDefinitions="*,Auto" Margin="5,2">
@@ -26,8 +29,7 @@
                 <TextBlock Text="{Binding SectorSummaryText}" Margin="5,2"
                            TextTrimming="CharacterEllipsis" />
             </Border>
-            <TextBlock Grid.Column="4" Text="{Binding ModeText}" Margin="5,2"
-                       TextTrimming="CharacterEllipsis" />
+            <TextBlock Grid.Column="4" Text="{Binding ModeText}" Margin="5,2,15,2" MinWidth="105" />
             <Canvas Grid.Column="4" Width="12" Height="12" HorizontalAlignment="Right"
                     VerticalAlignment="Bottom" IsHitTestVisible="False">
                 <Path Data="M2 11 L11 2 M6 11 L11 6 M10 11 L11 10"
@@ -36,5 +38,5 @@
                       Stroke="{StaticResource BrushShadow}" StrokeThickness="1" />
             </Canvas>
         </Grid>
-    </Border>
+    </Grid>
 </UserControl>

@@ -9,7 +9,7 @@
                     PointerPressed="OnTitleBarPointerPressed">
                 <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Spacing="5">
                     <Image Source="/Assets/file-crispr.png" Width="16" Height="16" />
-                    <TextBlock Text="File Crispr" Foreground="White" FontSize="12"
+                    <TextBlock x:Name="TitleLabel" Text="File Crispr" Foreground="White" FontSize="12"
                                FontWeight="Bold" VerticalAlignment="Center" />
                 </StackPanel>
             </Border>

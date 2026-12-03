@@ -10,10 +10,15 @@
                 <MenuItem Header="Salvar _como..." IsEnabled="False" />
             </MenuItem>
             <MenuItem Header="_Editar">
-                <MenuItem Header="_Editar byte" IsEnabled="False" />
+                <MenuItem Header="_Editar byte…" Click="OnEditDiskByte" IsEnabled="{Binding CanEditByte}" />
                 <Separator />
                 <MenuItem Header="_Desfazer" IsEnabled="False" />
                 <MenuItem Header="_Refazer" IsEnabled="False" />
+            </MenuItem>
+            <MenuItem Header="_VM">
+                <MenuItem Header="Iniciar ou abrir VM (WHPX)" Click="OnStartWhpx" IsEnabled="{Binding CanUseVm}" />
+                <MenuItem Header="Iniciar ou abrir VM (TCG)" Click="OnStartTcg" IsEnabled="{Binding CanUseVm}" />
+                <MenuItem Header="Desligar VM" Click="OnStopVm" IsEnabled="{Binding CanStopVm}" />
             </MenuItem>
             <MenuItem Header="E_xibir">
                 <MenuItem Header="Mapa do disco" IsEnabled="False" />
@@ -24,6 +29,7 @@
                 <MenuItem Header="Ir para _setor" Click="OnGoLba" IsEnabled="{Binding HasDocument}" />
             </MenuItem>
             <MenuItem Header="_Ferramentas">
+                <MenuItem Header="Detectar discos físicos…" Click="OnScanPhysicalDisks" />
                 <MenuItem Header="Opções..." IsEnabled="False" />
             </MenuItem>
             <MenuItem Header="A_juda">
@@ -50,7 +56,7 @@
                 </Button>
                 <Border Width="2" Height="24" Margin="4,0" BorderBrush="{StaticResource BrushShadow}"
                         BorderThickness="1,0,0,0" Background="{StaticResource BrushHighlight}" />
-                <Button IsEnabled="False">
+                <Button Click="OnEditDiskByte" IsEnabled="{Binding CanEditByte}">
                     <StackPanel Orientation="Horizontal" Spacing="4">
                         <Image Source="/Assets/edit-pencil.png" Width="16" Height="16" />
                         <TextBlock Text="Editar" />

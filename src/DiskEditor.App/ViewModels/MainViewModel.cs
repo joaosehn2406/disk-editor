@@ -9,17 +9,17 @@ using CommunityToolkit.Mvvm.ComponentModel;
 
 namespace DiskEditor.App.ViewModels;
 
-/// <summary>Read-only file and disk navigation state.</summary>
+/// <summary>Estado da fonte de dados e da navegação do editor.</summary>
 public sealed partial class MainViewModel : ViewModelBase
 {
     private FileStream? _file;
-    private ReadOnlyDisk? _disk;
+    private PhysicalDisk? _disk;
 
     [ObservableProperty]
     public partial string DocumentName { get; set; } = "Nenhum arquivo aberto";
 
     [ObservableProperty]
-    public partial string MapDescription { get; set; } = "Aguardando consentimento para detectar discos.";
+    public partial string MapDescription { get; set; } = "Aguardando o disco da VM…";
 
     [ObservableProperty]
     public partial string StatusText { get; set; } = "Pronto";
@@ -32,7 +32,14 @@ public sealed partial class MainViewModel : ViewModelBase
         ? $"Setor: {SelectedOffset / LogicalSectorSize}"
         : "Setor: —";
 
-    public string ModeText { get; } = "Somente leitura";
+    public string ModeText => _virtualDisk is { } disk
+        ? (disk.IsConnected ? "VM · leitura e gravação" : "VM · desconectada")
+        : _disk is { } device ? (device.CanWrite ? "Físico · gravável" : "Físico · somente leitura")
+        : _guestFile is not null ? "Arquivo da VM · somente leitura" : "Somente leitura";
+
+    public string? PhysicalWriteOpenError => _disk?.WriteOpenError;
+
+    public bool HasPhysicalWriteOpenError => PhysicalWriteOpenError is not null;
 
     public string SelectionOffsetText => HasDocument && DocumentLength > 0
         ? $"0x{SelectedOffset:X}"
@@ -109,8 +116,8 @@ public sealed partial class MainViewModel : ViewModelBase
     private void NavigateTo(long offset)
     {
         ViewportStartOffset = offset / 16 * 16;
-        SelectedOffset = offset;
-        UpdateInspector();
+        if (SelectedOffset == offset) UpdateInspector();
+        else SelectedOffset = offset;
     }
 
     internal void OpenDisk(DiskInfo disk, ulong lba = 0)
@@ -121,33 +128,43 @@ public sealed partial class MainViewModel : ViewModelBase
             disk.Bytes > long.MaxValue || disk.Sector == 0 || disk.Sector > 65536 ||
             lba >= disk.Bytes / disk.Sector)
             throw new IOException("Não foi possível identificar o disco ou o setor solicitado.");
-        var source = new ReadOnlyDisk(@"\\.\PhysicalDrive" + number, (long)disk.Bytes, (int)disk.Sector);
+        var source = new PhysicalDisk(@"\\.\PhysicalDrive" + number, (long)disk.Bytes, (int)disk.Sector);
         try { source.Read((long)lba * source.SectorSize, source.SectorSize); }
         catch { source.Dispose(); throw; }
         CloseDocument();
         _disk = source;
         LogicalSectorSize = source.SectorSize;
-        DocumentName = $"{disk.Name} — somente leitura";
+        DocumentName = disk.Name;
         DocumentLength = source.Length;
         HasDocument = true;
         NavigateTo((long)lba * source.SectorSize);
         LoadPage();
         OnPropertyChanged(nameof(FileSummaryText));
+        OnPropertyChanged(nameof(PhysicalWriteOpenError));
+        OnPropertyChanged(nameof(HasPhysicalWriteOpenError));
+        RefreshVmActions();
     }
 
     public void CloseDocument()
     {
+        _guestOpenRequest++;
+        CloseVirtualDocument();
         _file?.Dispose();
         _disk?.Dispose();
         _file = null;
         _disk = null;
         HasDocument = false;
         VisibleBytes = [];
+        _modifiedOffsets = new HashSet<long>();
+        OnPropertyChanged(nameof(ModifiedOffsets));
+        OnPropertyChanged(nameof(PhysicalWriteOpenError));
+        OnPropertyChanged(nameof(HasPhysicalWriteOpenError));
+        RefreshVmActions();
     }
 
     public int PendingChangeCount { get; } = 0;
 
-    public IReadOnlySet<long> ModifiedOffsets { get; } = new HashSet<long>();
+    public IReadOnlySet<long> ModifiedOffsets => _modifiedOffsets;
 
     [ObservableProperty]
     public partial byte[] VisibleBytes { get; set; } = [];
@@ -180,6 +197,11 @@ public sealed partial class MainViewModel : ViewModelBase
         OffsetInput = $"0x{SelectedOffset:X}";
         SelectedValueText = "—";
         InterpretationText = "—";
+        if (_virtualDisk is not null || _guestFile is not null)
+        {
+            RequestVmInspector();
+            return;
+        }
         if ((_file is null && _disk is null) || !HasDocument || SelectedOffset < 0 || SelectedOffset >= DocumentLength)
         {
             return;
@@ -205,38 +227,7 @@ public sealed partial class MainViewModel : ViewModelBase
 
                 count += read;
             }
-            if (count == 0)
-            {
-                return;
-            }
-
-            byte value = buffer[0];
-            SelectedValueText = $"{value:X2} (hex) / {value} (decimal)";
-            var result = new StringBuilder();
-            result.AppendLine($"Binário: {Convert.ToString(value, 2).PadLeft(8, '0')}");
-            result.AppendLine($"ASCII: {(value is >= 32 and <= 126 ? ((char)value).ToString() : "·")}");
-            result.AppendLine($"8 bits com sinal: {unchecked((sbyte)value)}");
-            result.AppendLine($"8 bits sem sinal: {value}");
-
-            if (count >= 2)
-            {
-                result.AppendLine($"16 bits com sinal: {BinaryPrimitives.ReadInt16LittleEndian(buffer)}");
-                result.AppendLine($"16 bits sem sinal: {BinaryPrimitives.ReadUInt16LittleEndian(buffer)}");
-            }
-
-            if (count >= 4)
-            {
-                result.AppendLine($"32 bits com sinal: {BinaryPrimitives.ReadInt32LittleEndian(buffer)}");
-                result.AppendLine($"32 bits sem sinal: {BinaryPrimitives.ReadUInt32LittleEndian(buffer)}");
-            }
-
-            if (count >= 8)
-            {
-                result.AppendLine($"64 bits com sinal: {BinaryPrimitives.ReadInt64LittleEndian(buffer)}");
-                result.AppendLine($"64 bits sem sinal: {BinaryPrimitives.ReadUInt64LittleEndian(buffer)}");
-            }
-
-            InterpretationText = result.ToString().TrimEnd();
+            ShowInspectorValues(buffer[..count]);
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ObjectDisposedException)
         {
@@ -244,8 +235,44 @@ public sealed partial class MainViewModel : ViewModelBase
         }
     }
 
+    private void ShowInspectorValues(ReadOnlySpan<byte> buffer)
+    {
+        if (buffer.IsEmpty) return;
+        byte value = buffer[0];
+        SelectedValueText = $"{value:X2} (hex) / {value} (decimal)";
+        var result = new StringBuilder();
+        result.AppendLine($"Binário: {Convert.ToString(value, 2).PadLeft(8, '0')}");
+        result.AppendLine($"ASCII: {(value is >= 32 and <= 126 ? ((char)value).ToString() : "·")}");
+        result.AppendLine($"8 bits com sinal: {unchecked((sbyte)value)}");
+        result.AppendLine($"8 bits sem sinal: {value}");
+
+        if (buffer.Length >= 2)
+        {
+            result.AppendLine($"16 bits com sinal: {BinaryPrimitives.ReadInt16LittleEndian(buffer)}");
+            result.AppendLine($"16 bits sem sinal: {BinaryPrimitives.ReadUInt16LittleEndian(buffer)}");
+        }
+
+        if (buffer.Length >= 4)
+        {
+            result.AppendLine($"32 bits com sinal: {BinaryPrimitives.ReadInt32LittleEndian(buffer)}");
+            result.AppendLine($"32 bits sem sinal: {BinaryPrimitives.ReadUInt32LittleEndian(buffer)}");
+        }
+
+        if (buffer.Length >= 8)
+        {
+            result.AppendLine($"64 bits com sinal: {BinaryPrimitives.ReadInt64LittleEndian(buffer)}");
+            result.AppendLine($"64 bits sem sinal: {BinaryPrimitives.ReadUInt64LittleEndian(buffer)}");
+        }
+        InterpretationText = result.ToString().TrimEnd();
+    }
+
     private void LoadPage()
     {
+        if (_virtualDisk is not null || _guestFile is not null)
+        {
+            RequestVmPage();
+            return;
+        }
         if (_file is null && _disk is null)
         {
             return;
@@ -256,7 +283,7 @@ public sealed partial class MainViewModel : ViewModelBase
             if (_disk is not null)
             {
                 VisibleBytes = _disk.Read(ViewportStartOffset, 65536);
-                StatusText = "Disco aberto em somente leitura";
+                StatusText = "Disco físico aberto";
                 return;
             }
             _file!.Position = ViewportStartOffset;
