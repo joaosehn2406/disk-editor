@@ -5,6 +5,7 @@ using System.IO;
 using System.Text;
 using System.Globalization;
 using DiskEditor.App.Services;
+using DiskEditor.App.Utils;
 using CommunityToolkit.Mvvm.ComponentModel;
 
 namespace DiskEditor.App.ViewModels;
@@ -106,17 +107,47 @@ public sealed partial class MainViewModel : ViewModelBase
 
     public void GoToInput(bool lba)
     {
-        string input = (lba ? LbaInput : OffsetInput).Trim();
+        if (!lba)
+        {
+            GoToRow();
+            return;
+        }
+        string input = LbaInput.Trim();
         bool hex = input.StartsWith("0x", StringComparison.OrdinalIgnoreCase);
         if (hex) input = input[2..];
         if (!long.TryParse(input, hex ? NumberStyles.AllowHexSpecifier : NumberStyles.None,
                 CultureInfo.InvariantCulture, out long value) || value < 0 || !HasDocument || DocumentLength == 0 ||
-            (lba ? value > (DocumentLength - 1) / LogicalSectorSize : value >= DocumentLength))
+            value > (DocumentLength - 1) / LogicalSectorSize)
         {
-            StatusText = "Endereço inválido ou fora dos limites.";
+            StatusText = "LBA inválido ou fora dos limites.";
             return;
         }
-        NavigateTo(lba ? value * LogicalSectorSize : value);
+        NavigateTo(value * LogicalSectorSize);
+    }
+
+    private void GoToRow()
+    {
+        if (!TryParseHexOffset(OffsetInput, out long value) || !HasDocument || DocumentLength == 0 || value >= DocumentLength)
+        {
+            StatusText = "Offset inválido ou fora dos limites. Digite em hexadecimal, como na coluna Offset (ex.: 000000B0 ou 0xB2).";
+            return;
+        }
+        long row = value / HexViewportConstants.BytesPerRow * HexViewportConstants.BytesPerRow;
+        NavigateTo(row);
+        StatusText = row == value
+            ? $"Linha 0x{row:X8}"
+            : $"Linha 0x{row:X8} (início da linha que contém 0x{value:X})";
+    }
+
+    internal static bool TryParseHexOffset(string? text, out long value)
+    {
+        value = 0;
+        string input = (text ?? string.Empty).Trim().Replace(" ", string.Empty).Replace("_", string.Empty);
+        if (input.StartsWith("0x", StringComparison.OrdinalIgnoreCase)) input = input[2..];
+        if (input.EndsWith('h') || input.EndsWith('H')) input = input[..^1];
+        return input.Length is > 0 and <= 16 &&
+               long.TryParse(input, NumberStyles.AllowHexSpecifier, CultureInfo.InvariantCulture, out value) &&
+               value >= 0;
     }
 
     public void MoveSector(int direction)

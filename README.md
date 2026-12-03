@@ -60,4 +60,4 @@ Com um arquivo aberto, o inspetor mostra em **Localização no disco** onde o by
 
 ### Navegar pelos setores
 
-Dê duplo clique em um disco ou partição no mapa. Use o campo LBA e o botão Ir para abrir um setor; os botões Setor anterior/seguinte navegam um setor por vez. Offset e LBA aceitam decimal ou hexadecimal com prefixo 0x. O tamanho lógico do setor é consultado no dispositivo, e os endereços são limitados à capacidade do disco. A seleção de uma partição mantém os endereços absolutos do disco.
+Dê duplo clique em um disco ou partição no mapa. Use o campo LBA e o botão Ir para abrir um setor; os botões Setor anterior/seguinte navegam um setor por vez. O campo LBA aceita decimal ou hexadecimal com prefixo 0x. O campo Offset é sempre hexadecimal, como a coluna Offset (`000000B0`, `0xB2` ou `B2h`), e leva ao primeiro byte da linha que contém o endereço: `0xB2` seleciona `0xB0`. O tamanho lógico do setor é consultado no dispositivo, e os endereços são limitados à capacidade do disco. A seleção de uma partição mantém os endereços absolutos do disco.
