@@ -48,6 +48,22 @@ public sealed partial class MainViewModel : ViewModelBase
         ? $"Setor: {SelectedOffset / LogicalSectorSize}"
         : "Setor: —";
 
+    public string SectorNavigationText => HasDocument && DocumentLength > 0
+        ? $"Setor {SelectedOffset / LogicalSectorSize} de {(DocumentLength - 1) / LogicalSectorSize} · {LogicalSectorSize} bytes por setor"
+        : "Abra um disco ou arquivo para navegar pelos setores";
+
+    public bool CanMovePreviousSector => HasDocument && DocumentLength > 0 && SelectedOffset >= LogicalSectorSize;
+    public bool CanMoveNextSector => HasDocument && DocumentLength > 0 &&
+        SelectedOffset / LogicalSectorSize < (DocumentLength - 1) / LogicalSectorSize;
+
+    private void RefreshSectorNavigation()
+    {
+        OnPropertyChanged(nameof(SectorNavigationText));
+        OnPropertyChanged(nameof(CanMovePreviousSector));
+        OnPropertyChanged(nameof(CanMoveNextSector));
+        OnPropertyChanged(nameof(SectorSummaryText));
+    }
+
     public string ModeText => _disk is { } device ? (device.CanWrite ? (device.IsElevated ? "Físico · gravável (root)" : "Físico · gravável") : "Físico · somente leitura")
         : _file is { } file ? (file.CanWrite ? (_fileElevated ? "Arquivo · gravável (root)" : "Arquivo · gravável") : "Arquivo · somente leitura")
         : "Somente leitura";
@@ -334,6 +350,9 @@ public sealed partial class MainViewModel : ViewModelBase
 
     /// <summary>Quando a área hex rola, carrega a nova página de bytes.</summary>
     partial void OnViewportStartOffsetChanged(long value) => LoadPage();
+    partial void OnHasDocumentChanged(bool value) => RefreshSectorNavigation();
+    partial void OnDocumentLengthChanged(long value) => RefreshSectorNavigation();
+    partial void OnLogicalSectorSizeChanged(int value) => RefreshSectorNavigation();
     /// <summary>Quando a seleção muda, atualiza o inspetor.</summary>
     partial void OnSelectedOffsetChanged(long value) => UpdateInspector();
 
@@ -342,7 +361,7 @@ public sealed partial class MainViewModel : ViewModelBase
     {
         OnPropertyChanged(nameof(SelectionOffsetText));
         OnPropertyChanged(nameof(SelectionLbaText));
-        OnPropertyChanged(nameof(SectorSummaryText));
+        RefreshSectorNavigation();
         LbaInput = (SelectedOffset / LogicalSectorSize).ToString(CultureInfo.InvariantCulture);
         OffsetInput = $"0x{SelectedOffset:X}";
         UpdateDiskLocation();

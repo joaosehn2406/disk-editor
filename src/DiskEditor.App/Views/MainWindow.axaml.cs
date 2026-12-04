@@ -1,5 +1,6 @@
 ﻿using System;
 using System.Threading.Tasks;
+using System.Linq;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
@@ -28,7 +29,8 @@ public partial class MainWindow : Window
         EditorMenu.ElevateRequested += async (_, _) =>
         {
             if (DataContext is not MainViewModel vm) return;
-            if (await ElevationPrompt.EnsureAsync(this, vm, ask: false) && _scanned) await ScanDisksAsync(vm);
+            if (await ElevationPrompt.EnsureAsync(this, vm, ask: false))
+                await ScanDisksAsync(vm, !vm.HasDocument);
         };
         PropertyChanged += (_, args) =>
         {
@@ -46,8 +48,6 @@ public partial class MainWindow : Window
         vm.MapDescription = "Discos e partições deste computador. Duplo clique abre os setores; arquivos das partições montadas abrem para edição.";
         await RequestDiskScanAsync();
     }
-
-    private bool _scanned;
 
     /// <summary>Menu Ferramentas → Detectar discos físicos.</summary>
     private async Task RequestDiskScanAsync()
@@ -108,14 +108,13 @@ public partial class MainWindow : Window
 
         string? choice = await prompt.ShowDialog<string?>(this);
         if (choice is null) return;
-        if (choice == "root") await ElevationPrompt.EnsureAsync(this, vm, ask: false);
-        await ScanDisksAsync(vm);
+        bool openFirstDisk = choice == "root" && await ElevationPrompt.EnsureAsync(this, vm, ask: false);
+        await ScanDisksAsync(vm, openFirstDisk && !vm.HasDocument);
     }
 
     /// <summary>Roda a detecção em segundo plano e mostra o resultado na árvore.</summary>
-    private async Task ScanDisksAsync(MainViewModel vm)
+    private async Task ScanDisksAsync(MainViewModel vm, bool openFirstDisk = false)
     {
-        _scanned = true;
         vm.StatusText = "Detectando discos…";
 
         try
@@ -130,6 +129,28 @@ public partial class MainWindow : Window
                     : ElevatedAccess.IsActive
                         ? "Discos listados · edição como root liberada."
                         : "Discos físicos listados.";
+
+            if (openFirstDisk && result.Error.Length == 0 && !vm.HasDocument)
+            {
+                var disk = result.Disks
+                    .Where(d => d.Name.StartsWith("/dev/", StringComparison.Ordinal) &&
+                                d.Sector > 0 && d.Sector <= 65536 &&
+                                d.Bytes <= long.MaxValue && d.Bytes >= d.Sector)
+                    .OrderBy(d => d.Name, StringComparer.Ordinal)
+                    .FirstOrDefault();
+                if (disk is not null)
+                {
+                    try
+                    {
+                        vm.OpenDisk(disk);
+                        vm.StatusText = $"Setor 0 aberto: {disk.Name}";
+                    }
+                    catch (Exception ex)
+                    {
+                        vm.StatusText = $"Não foi possível abrir {disk.Name}: {ex.Message}";
+                    }
+                }
+            }
         }
         catch (Exception ex)
         {

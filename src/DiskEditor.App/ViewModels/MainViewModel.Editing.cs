@@ -26,7 +26,7 @@ public sealed partial class MainViewModel
     public partial bool IsBusy { get; set; }
 
     /// <summary>O botão Editar só fica ativo quando há um arquivo ou disco aberto para gravação.</summary>
-    public bool CanEditByte => !IsBusy && HasDocument && (_disk?.CanWrite == true || _file?.CanWrite == true);
+    public bool CanEditByte => !IsBusy && HasDocument && DocumentLength > 0 && (_disk?.CanWrite == true || _file?.CanWrite == true);
 
     /// <summary>Avisa a interface para reavaliar o modo da barra de status e o botão Editar.</summary>
     private void RefreshActions()
